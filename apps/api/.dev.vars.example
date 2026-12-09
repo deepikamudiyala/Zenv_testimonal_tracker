@@ -1,0 +1,6 @@
+# Copy to .dev.vars for `wrangler dev` (and to the root .env for `bun run dev:bun`)
+DATABASE_URL=postgresql://USER:PASSWORD@ep-xxxx-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
+BETTER_AUTH_SECRET=generate-with-openssl-rand-base64-32
+ZOHO_CLIENT_ID=
+ZOHO_CLIENT_SECRET=
+ZOHO_REFRESH_TOKEN=

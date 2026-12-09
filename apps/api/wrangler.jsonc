@@ -1,0 +1,30 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "turbo-stack-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // better-auth and the Neon driver need Node.js APIs (crypto, buffer, async_hooks)
+  "compatibility_flags": ["nodejs_compat"],
+  // Runs the Worker close to the Neon database (Singapore) instead of close to the user,
+  // since every request talks to Postgres several times.
+  "placement": { "mode": "smart" },
+  "observability": { "enabled": true },
+  "vars": {
+    "BETTER_AUTH_URL": "http://localhost:8787",
+    "TRUSTED_ORIGINS": "http://localhost:4321,http://localhost:3000,http://localhost:5173",
+    "ZOHO_DC": "in",
+  },
+  // Secrets: set with `bunx wrangler secret put <NAME>` (prod) or in .dev.vars (local):
+  //   DATABASE_URL, BETTER_AUTH_SECRET, ZOHO_CLIENT_ID, ZOHO_CLIENT_SECRET, ZOHO_REFRESH_TOKEN
+  "env": {
+    "production": {
+      "name": "turbo-stack-api",
+      "vars": {
+        "BETTER_AUTH_URL": "https://api.example.com",
+        "TRUSTED_ORIGINS": "https://example.com,https://app.example.com,https://admin.example.com",
+        "COOKIE_DOMAIN": "example.com",
+        "ZOHO_DC": "in",
+      },
+    },
+  },
+}

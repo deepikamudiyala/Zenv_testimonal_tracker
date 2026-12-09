@@ -1,0 +1,39 @@
+---
+import Base from "../layouts/Base.astro";
+
+const apiUrl = import.meta.env.PUBLIC_API_URL ?? "http://localhost:8787";
+---
+
+<Base title="Turbo Stack">
+  <h1>Turbo Stack</h1>
+  <p>Static marketing site built with Astro, served from Cloudflare Workers.</p>
+
+  <h2>Get in touch</h2>
+  <form id="lead-form" data-api={apiUrl}>
+    <input name="firstName" placeholder="First name" />
+    <input name="lastName" placeholder="Last name" required />
+    <input name="email" type="email" placeholder="Email" required />
+    <input name="company" placeholder="Company" />
+    <button type="submit">Send</button>
+    <p id="lead-status" role="status"></p>
+  </form>
+
+  <script>
+    const form = document.querySelector<HTMLFormElement>("#lead-form")!;
+    const status = document.querySelector<HTMLParagraphElement>("#lead-status")!;
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const body = Object.fromEntries(
+        [...new FormData(form)].filter(([, v]) => String(v).trim() !== ""),
+      );
+      status.textContent = "Sending…";
+      const res = await fetch(`${form.dataset.api}/api/leads`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      status.textContent = res.ok ? "Thanks! We'll be in touch." : "Something went wrong.";
+      if (res.ok) form.reset();
+    });
+  </script>
+</Base>
