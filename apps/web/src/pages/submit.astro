@@ -1,0 +1,146 @@
+---
+import Base from "../layouts/Base.astro";
+
+const apiUrl = import.meta.env.PUBLIC_API_URL ?? "http://localhost:8787";
+---
+
+<Base title="Share your experience · Zenv Tracker">
+  <h1>Share your experience</h1>
+  <p class="muted">
+    Your testimonial is reviewed before it appears on the site. Your email is never shown.
+  </p>
+
+  <form id="form" data-api={apiUrl}>
+    <label>Name * <input name="authorName" required maxlength="100" autocomplete="name" /></label>
+    <label
+      >Email * <input name="authorEmail" type="email" required maxlength="200" autocomplete="email" />
+    </label>
+    <div class="row">
+      <label>Role <input name="authorRole" maxlength="100" placeholder="e.g. Student" /></label>
+      <label>Company / college <input name="company" maxlength="150" /></label>
+    </div>
+    <label
+      >Photo URL <input name="avatarUrl" type="url" placeholder="https://…" maxlength="500" />
+    </label>
+
+    <fieldset class="rating">
+      <legend>Rating *</legend>
+      {
+        [5, 4, 3, 2, 1].map((n) => (
+          <>
+            <input type="radio" id={`r${n}`} name="rating" value={n} required checked={n === 5} />
+            <label for={`r${n}`} title={`${n} star${n > 1 ? "s" : ""}`}>
+              ★
+            </label>
+          </>
+        ))
+      }
+    </fieldset>
+
+    <label
+      >Your testimonial *
+      <textarea name="message" required minlength="10" maxlength="1000" rows="6"></textarea>
+    </label>
+
+    <!-- Honeypot for bots; hidden from people and screen readers -->
+    <input
+      name="website"
+      tabindex="-1"
+      autocomplete="off"
+      aria-hidden="true"
+      style="position:absolute;left:-9999px"
+    />
+
+    <button type="submit">Submit testimonial</button>
+    <p id="status" role="status"></p>
+  </form>
+
+  <style>
+    form {
+      display: grid;
+      gap: 1rem;
+      max-width: 36rem;
+    }
+    label {
+      display: grid;
+      gap: 0.25rem;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    input,
+    textarea {
+      padding: 0.6rem;
+      font: inherit;
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+    }
+    .rating {
+      border: none;
+      padding: 0;
+      display: flex;
+      flex-direction: row-reverse;
+      justify-content: flex-end;
+      gap: 0.25rem;
+    }
+    .rating legend {
+      margin-bottom: 0.25rem;
+    }
+    .rating input {
+      position: absolute;
+      opacity: 0;
+    }
+    .rating label {
+      font-size: 2rem;
+      line-height: 1;
+      cursor: pointer;
+      color: var(--border);
+    }
+    .rating input:checked ~ label,
+    .rating label:hover,
+    .rating label:hover ~ label {
+      color: var(--accent);
+    }
+    .rating input:focus-visible + label {
+      outline: 2px solid var(--accent);
+    }
+  </style>
+
+  <script>
+    const form = document.querySelector<HTMLFormElement>("#form")!;
+    const status = document.querySelector<HTMLParagraphElement>("#status")!;
+    const button = form.querySelector("button")!;
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(form));
+      button.disabled = true;
+      status.textContent = "Sending…";
+      try {
+        const res = await fetch(`${form.dataset.api}/api/testimonials`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...data, rating: Number(data.rating) }),
+        });
+        if (res.ok) {
+          form.reset();
+          status.textContent = "Thank you! Your testimonial will appear once it's approved.";
+        } else {
+          const body = (await res.json().catch(() => null)) as {
+            error?: { fieldErrors?: Record<string, string[]> };
+          } | null;
+          const fields = Object.keys(body?.error?.fieldErrors ?? {});
+          status.textContent = fields.length
+            ? `Please check: ${fields.join(", ")}`
+            : "Something went wrong. Please try again.";
+        }
+      } catch {
+        status.textContent = "Network error. Please try again.";
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</Base>

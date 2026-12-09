@@ -1,4 +1,5 @@
-CREATE TYPE "public"."lead_sync_status" AS ENUM('pending', 'synced', 'failed');--> statement-breakpoint
+CREATE TYPE "public"."crm_sync_status" AS ENUM('pending', 'synced', 'failed', 'skipped');--> statement-breakpoint
+CREATE TYPE "public"."testimonial_status" AS ENUM('pending', 'approved', 'rejected');--> statement-breakpoint
 CREATE TABLE "account" (
 	"id" text PRIMARY KEY NOT NULL,
 	"account_id" text NOT NULL,
@@ -48,21 +49,34 @@ CREATE TABLE "verification" (
 	"updated_at" timestamp DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "lead" (
+CREATE TABLE "testimonial" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-	"first_name" text,
-	"last_name" text NOT NULL,
-	"email" text NOT NULL,
+	"user_id" text,
+	"author_name" text NOT NULL,
+	"author_email" text NOT NULL,
+	"author_role" text,
 	"company" text,
-	"source" text DEFAULT 'website' NOT NULL,
+	"avatar_url" text,
+	"message" text NOT NULL,
+	"rating" smallint NOT NULL,
+	"status" "testimonial_status" DEFAULT 'pending' NOT NULL,
+	"featured" boolean DEFAULT false NOT NULL,
+	"reviewed_by" text,
+	"reviewed_at" timestamp,
 	"zoho_id" text,
-	"sync_status" "lead_sync_status" DEFAULT 'pending' NOT NULL,
-	"sync_error" text,
-	"created_at" timestamp DEFAULT now() NOT NULL
+	"crm_sync_status" "crm_sync_status" DEFAULT 'pending' NOT NULL,
+	"crm_sync_error" text,
+	"created_at" timestamp DEFAULT now() NOT NULL,
+	"updated_at" timestamp DEFAULT now() NOT NULL,
+	CONSTRAINT "testimonial_rating_range" CHECK ("testimonial"."rating" between 1 and 5)
 );
 --> statement-breakpoint
 ALTER TABLE "account" ADD CONSTRAINT "account_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "session" ADD CONSTRAINT "session_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "testimonial" ADD CONSTRAINT "testimonial_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "testimonial" ADD CONSTRAINT "testimonial_reviewed_by_user_id_fk" FOREIGN KEY ("reviewed_by") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "account_user_id_idx" ON "account" USING btree ("user_id");--> statement-breakpoint
 CREATE INDEX "session_user_id_idx" ON "session" USING btree ("user_id");--> statement-breakpoint
-CREATE INDEX "verification_identifier_idx" ON "verification" USING btree ("identifier");
+CREATE INDEX "verification_identifier_idx" ON "verification" USING btree ("identifier");--> statement-breakpoint
+CREATE INDEX "testimonial_status_created_idx" ON "testimonial" USING btree ("status","created_at");--> statement-breakpoint
+CREATE INDEX "testimonial_user_id_idx" ON "testimonial" USING btree ("user_id");

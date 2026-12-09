@@ -1,6 +1,6 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
-  "name": "turbo-stack-api",
+  "name": "zenv-tracker-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   // better-auth and the Neon driver need Node.js APIs (crypto, buffer, async_hooks)
@@ -18,7 +18,7 @@
   //   DATABASE_URL, BETTER_AUTH_SECRET, ZOHO_CLIENT_ID, ZOHO_CLIENT_SECRET, ZOHO_REFRESH_TOKEN
   "env": {
     "production": {
-      "name": "turbo-stack-api",
+      "name": "zenv-tracker-api",
       "vars": {
         "BETTER_AUTH_URL": "https://api.example.com",
         "TRUSTED_ORIGINS": "https://example.com,https://app.example.com,https://admin.example.com",

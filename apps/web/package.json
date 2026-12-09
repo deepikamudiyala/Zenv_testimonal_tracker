@@ -15,6 +15,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "latest",
+    "@repo/db": "workspace:*",
     "@repo/tsconfig": "workspace:*",
     "typescript": "^5.9.3",
     "wrangler": "^4.172.1"

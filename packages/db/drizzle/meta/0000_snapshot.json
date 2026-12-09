@@ -1,5 +1,5 @@
 {
-  "id": "48d1bb06-59bd-4586-a7cd-0d53422b8bc3",
+  "id": "e375ae59-4ec1-4444-b822-bdfc8a47ba16",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -368,8 +368,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.lead": {
-      "name": "lead",
+    "public.testimonial": {
+      "name": "testimonial",
       "schema": "",
       "columns": {
         "id": {
@@ -379,23 +379,29 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "first_name": {
-          "name": "first_name",
+        "user_id": {
+          "name": "user_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "last_name": {
-          "name": "last_name",
+        "author_name": {
+          "name": "author_name",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "email": {
-          "name": "email",
+        "author_email": {
+          "name": "author_email",
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "author_role": {
+          "name": "author_role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "company": {
           "name": "company",
@@ -403,12 +409,50 @@
           "primaryKey": false,
           "notNull": false
         },
-        "source": {
-          "name": "source",
+        "avatar_url": {
+          "name": "avatar_url",
           "type": "text",
           "primaryKey": false,
+          "notNull": false
+        },
+        "message": {
+          "name": "message",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rating": {
+          "name": "rating",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "testimonial_status",
+          "typeSchema": "public",
+          "primaryKey": false,
           "notNull": true,
-          "default": "'website'"
+          "default": "'pending'"
+        },
+        "featured": {
+          "name": "featured",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "reviewed_by": {
+          "name": "reviewed_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reviewed_at": {
+          "name": "reviewed_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
         },
         "zoho_id": {
           "name": "zoho_id",
@@ -416,16 +460,16 @@
           "primaryKey": false,
           "notNull": false
         },
-        "sync_status": {
-          "name": "sync_status",
-          "type": "lead_sync_status",
+        "crm_sync_status": {
+          "name": "crm_sync_status",
+          "type": "crm_sync_status",
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": true,
           "default": "'pending'"
         },
-        "sync_error": {
-          "name": "sync_error",
+        "crm_sync_error": {
+          "name": "crm_sync_error",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -436,25 +480,111 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
         }
       },
-      "indexes": {},
-      "foreignKeys": {},
+      "indexes": {
+        "testimonial_status_created_idx": {
+          "name": "testimonial_status_created_idx",
+          "columns": [
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "testimonial_user_id_idx": {
+          "name": "testimonial_user_id_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "testimonial_user_id_user_id_fk": {
+          "name": "testimonial_user_id_user_id_fk",
+          "tableFrom": "testimonial",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "testimonial_reviewed_by_user_id_fk": {
+          "name": "testimonial_reviewed_by_user_id_fk",
+          "tableFrom": "testimonial",
+          "tableTo": "user",
+          "columnsFrom": [
+            "reviewed_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "testimonial_rating_range": {
+          "name": "testimonial_rating_range",
+          "value": "\"testimonial\".\"rating\" between 1 and 5"
+        }
+      },
       "isRLSEnabled": false
     }
   },
   "enums": {
-    "public.lead_sync_status": {
-      "name": "lead_sync_status",
+    "public.crm_sync_status": {
+      "name": "crm_sync_status",
       "schema": "public",
       "values": [
         "pending",
         "synced",
-        "failed"
+        "failed",
+        "skipped"
+      ]
+    },
+    "public.testimonial_status": {
+      "name": "testimonial_status",
+      "schema": "public",
+      "values": [
+        "pending",
+        "approved",
+        "rejected"
       ]
     }
   },

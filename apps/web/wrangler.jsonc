@@ -1,6 +1,6 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
-  "name": "turbo-stack-web",
+  "name": "zenv-tracker-web",
   "compatibility_date": "2026-12-01",
   // Static-only Worker: no script, just the built Astro output.
   "assets": {

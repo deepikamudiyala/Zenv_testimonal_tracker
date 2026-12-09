@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
-  title: "Turbo Stack App",
+  title: "Zenv Tracker App",
   description: "Dynamic Next.js app on Cloudflare Workers",
 };
 

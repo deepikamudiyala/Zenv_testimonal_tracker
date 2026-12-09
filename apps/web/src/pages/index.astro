@@ -1,39 +1,104 @@
 ---
 import Base from "../layouts/Base.astro";
 
+// The page is static; approved testimonials are fetched in the browser so newly
+// approved ones show up without rebuilding the site.
 const apiUrl = import.meta.env.PUBLIC_API_URL ?? "http://localhost:8787";
 ---
 
-<Base title="Turbo Stack">
-  <h1>Turbo Stack</h1>
-  <p>Static marketing site built with Astro, served from Cloudflare Workers.</p>
+<Base title="Testimonials · Zenv Tracker">
+  <header>
+    <h1>What people say</h1>
+    <p class="muted" id="summary">Loading testimonials…</p>
+    <a class="button" href="/submit/">Share your experience</a>
+  </header>
 
-  <h2>Get in touch</h2>
-  <form id="lead-form" data-api={apiUrl}>
-    <input name="firstName" placeholder="First name" />
-    <input name="lastName" placeholder="Last name" required />
-    <input name="email" type="email" placeholder="Email" required />
-    <input name="company" placeholder="Company" />
-    <button type="submit">Send</button>
-    <p id="lead-status" role="status"></p>
-  </form>
+  <section id="wall" class="wall" data-api={apiUrl} aria-live="polite"></section>
+
+  <template id="card-template">
+    <article class="card">
+      <div class="stars"></div>
+      <blockquote></blockquote>
+      <footer>
+        <img class="avatar" alt="" width="40" height="40" loading="lazy" />
+        <div>
+          <strong class="name"></strong>
+          <div class="muted meta"></div>
+        </div>
+      </footer>
+    </article>
+  </template>
+
+  <style>
+    header {
+      margin-bottom: 2rem;
+    }
+    .wall {
+      columns: 3 18rem;
+      column-gap: 1rem;
+    }
+    :global(.card) {
+      break-inside: avoid;
+      margin: 0 0 1rem;
+      padding: 1.25rem;
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+    }
+    :global(.card.featured) {
+      border-color: var(--accent);
+      border-width: 2px;
+    }
+    :global(.card blockquote) {
+      margin: 0.5rem 0 1rem;
+      white-space: pre-line;
+    }
+    :global(.card footer) {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+    }
+    :global(.card .avatar) {
+      border-radius: 50%;
+      object-fit: cover;
+    }
+  </style>
 
   <script>
-    const form = document.querySelector<HTMLFormElement>("#lead-form")!;
-    const status = document.querySelector<HTMLParagraphElement>("#lead-status")!;
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const body = Object.fromEntries(
-        [...new FormData(form)].filter(([, v]) => String(v).trim() !== ""),
-      );
-      status.textContent = "Sending…";
-      const res = await fetch(`${form.dataset.api}/api/leads`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      status.textContent = res.ok ? "Thanks! We'll be in touch." : "Something went wrong.";
-      if (res.ok) form.reset();
-    });
+    import type { PublicTestimonial } from "@repo/db/types";
+
+    const wall = document.querySelector<HTMLElement>("#wall")!;
+    const summary = document.querySelector<HTMLElement>("#summary")!;
+    const template = document.querySelector<HTMLTemplateElement>("#card-template")!;
+
+    function render(t: PublicTestimonial) {
+      const card = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
+      card.classList.toggle("featured", t.featured);
+      card.querySelector(".stars")!.textContent = "★".repeat(t.rating) + "☆".repeat(5 - t.rating);
+      card.querySelector(".stars")!.setAttribute("aria-label", `${t.rating} out of 5`);
+      card.querySelector("blockquote")!.textContent = t.message;
+      card.querySelector(".name")!.textContent = t.authorName;
+      card.querySelector(".meta")!.textContent = [t.authorRole, t.company]
+        .filter(Boolean)
+        .join(" · ");
+      const img = card.querySelector<HTMLImageElement>(".avatar")!;
+      if (t.avatarUrl) img.src = t.avatarUrl;
+      else img.remove();
+      return card;
+    }
+
+    try {
+      const res = await fetch(`${wall.dataset.api}/api/testimonials?limit=60`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const { testimonials } = (await res.json()) as { testimonials: PublicTestimonial[] };
+      if (testimonials.length === 0) {
+        summary.textContent = "No testimonials yet. Be the first!";
+      } else {
+        const avg = testimonials.reduce((s, t) => s + t.rating, 0) / testimonials.length;
+        summary.textContent = `${testimonials.length} testimonials · average ${avg.toFixed(1)} / 5`;
+        wall.replaceChildren(...testimonials.map(render));
+      }
+    } catch {
+      summary.textContent = "Couldn't load testimonials right now.";
+    }
   </script>
 </Base>

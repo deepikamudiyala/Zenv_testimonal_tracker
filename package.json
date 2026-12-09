@@ -1,5 +1,5 @@
 {
-  "name": "turbo-stack",
+  "name": "zenv-tracker",
   "private": true,
   "workspaces": [
     "apps/*",

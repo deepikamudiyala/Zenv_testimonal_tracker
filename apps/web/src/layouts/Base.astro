@@ -1,8 +1,10 @@
 ---
 interface Props {
   title: string;
+  description?: string;
 }
-const { title } = Astro.props;
+const { title, description = "What people say about Zenv." } = Astro.props;
+const path = Astro.url.pathname;
 ---
 
 <!doctype html>
@@ -10,30 +12,77 @@ const { title } = Astro.props;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
     <title>{title}</title>
     <style is:global>
       :root {
         font-family: system-ui, sans-serif;
         color-scheme: light dark;
+        --muted: color-mix(in srgb, currentColor 60%, transparent);
+        --border: color-mix(in srgb, currentColor 15%, transparent);
+        --accent: #f5a524;
+      }
+      * {
+        box-sizing: border-box;
       }
       body {
-        max-width: 42rem;
-        margin: 4rem auto;
-        padding: 0 1rem;
+        max-width: 72rem;
+        margin: 0 auto;
+        padding: 0 1.25rem 4rem;
         line-height: 1.6;
       }
-      form {
-        display: grid;
-        gap: 0.5rem;
+      nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.25rem 0;
+        margin-bottom: 2rem;
+        border-bottom: 1px solid var(--border);
       }
-      input,
-      button {
-        padding: 0.5rem;
+      nav a {
+        color: inherit;
+        text-decoration: none;
+        margin-left: 1rem;
+      }
+      nav a[aria-current="page"] {
+        font-weight: 600;
+        text-decoration: underline;
+      }
+      .brand {
+        font-weight: 700;
+        margin-left: 0;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .stars {
+        color: var(--accent);
+        letter-spacing: 0.1em;
+      }
+      button,
+      .button {
+        display: inline-block;
+        padding: 0.6rem 1.1rem;
         font: inherit;
+        border-radius: 0.5rem;
+        border: 1px solid var(--border);
+        background: CanvasText;
+        color: Canvas;
+        cursor: pointer;
+        text-decoration: none;
       }
     </style>
   </head>
   <body>
+    <nav>
+      <a class="brand" href="/">Zenv Tracker</a>
+      <span>
+        <a href="/" aria-current={path === "/" ? "page" : undefined}>Testimonials</a>
+        <a href="/submit/" aria-current={path.startsWith("/submit") ? "page" : undefined}>
+          Share yours
+        </a>
+      </span>
+    </nav>
     <slot />
   </body>
 </html>

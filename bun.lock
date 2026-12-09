@@ -20,6 +20,7 @@
         "react-dom": "^19.3.1",
       },
       "devDependencies": {
+        "@repo/db": "workspace:*",
         "@repo/tsconfig": "workspace:*",
         "@types/react": "^19.3.3",
         "@types/react-dom": "^19.3.0",
@@ -56,6 +57,7 @@
       },
       "devDependencies": {
         "@opennextjs/cloudflare": "^1.20.20",
+        "@repo/db": "workspace:*",
         "@repo/tsconfig": "workspace:*",
         "@types/node": "^22",
         "@types/react": "^19.3.3",
@@ -71,6 +73,7 @@
       },
       "devDependencies": {
         "@astrojs/check": "latest",
+        "@repo/db": "workspace:*",
         "@repo/tsconfig": "workspace:*",
         "typescript": "^5.9.3",
         "wrangler": "^4.172.1",

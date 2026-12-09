@@ -15,4 +15,4 @@ export type Database = ReturnType<typeof createDb>;
 
 export { schema };
 export * from "./schema/index";
-export { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+export { and, asc, avg, count, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";

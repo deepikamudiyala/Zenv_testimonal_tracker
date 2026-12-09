@@ -1,6 +1,15 @@
-# turbo-stack
+# Zenv Tracker
 
-Full-stack TypeScript monorepo. Everything deploys to **Cloudflare Workers**.
+Testimonial tracker: people submit testimonials (public form or signed in), admins moderate them, and approved ones appear on a public wall. Authors are synced to Zoho CRM as leads. Full-stack TypeScript monorepo; everything deploys to **Cloudflare Workers**.
+
+## How it works
+
+1. **Submit:** visitors use the form on the Astro site (`/submit`), or signed-in users use the Next.js app, where they can also track status and withdraw their testimonials.
+2. **Moderate:** in the admin panel, admins approve, reject, feature or delete testimonials and see stats.
+3. **Publish:** approved testimonials (featured first) show on the Astro wall, fetched live from the API, so no site rebuild is needed.
+4. **CRM:** every author is upserted into Zoho CRM as a Lead (source "Testimonial"). The sync status is shown in the admin panel, with a retry button.
+
+A testimonial has: name, email (private), role, company, photo URL, message (10–1000 chars), rating 1–5, status (`pending` / `approved` / `rejected`), featured flag.
 
 | Layer          | Tech                                                                 | Where                             |
 | -------------- | -------------------------------------------------------------------- | --------------------------------- |
@@ -16,10 +25,10 @@ Full-stack TypeScript monorepo. Everything deploys to **Cloudflare Workers**.
 
 ```
 apps/
-  api/     Hono API        → worker "turbo-stack-api"    :8787
-  web/     Astro static    → worker "turbo-stack-web"    :4321
-  app/     Next.js         → worker "turbo-stack-app"    :3000
-  admin/   Vite React SPA  → worker "turbo-stack-admin"  :5173
+  api/     Hono API        → worker "zenv-tracker-api"    :8787
+  web/     Astro static    → worker "zenv-tracker-web"    :4321
+  app/     Next.js         → worker "zenv-tracker-app"    :3000
+  admin/   Vite React SPA  → worker "zenv-tracker-admin"  :5173
 packages/
   db/        Drizzle schema, Neon client, migrations
   auth/      better-auth server factory + React client
@@ -61,7 +70,7 @@ The API Worker uses Neon's HTTP driver and `placement: smart`, so Cloudflare run
 2. Generate a grant code with scope `ZohoCRM.modules.leads.ALL`, exchange it for a refresh token.
 3. Set `ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET`, `ZOHO_REFRESH_TOKEN`, and `ZOHO_DC` (`in` for India accounts, `com` for global).
 
-`POST /api/leads` saves the lead to Postgres, then upserts it into Zoho in the background (`waitUntil`) and records the sync status.
+When a testimonial is submitted, the author is upserted into Zoho as a Lead in the background (`waitUntil`). Without Zoho credentials the sync is marked `skipped`.
 
 ## Scripts
 
@@ -82,13 +91,22 @@ API on plain Bun instead of the Workers runtime: `bun --cwd apps/api run dev:bun
 
 ## API
 
-| Method | Path               | Auth  | Description                           |
-| ------ | ------------------ | ----- | ------------------------------------- |
-| GET    | `/health`          | –     | Health check                          |
-| *      | `/api/auth/*`      | –     | better-auth (sign up/in/out, session) |
-| GET    | `/api/me`          | user  | Current user                          |
-| POST   | `/api/leads`       | –     | Capture lead → Postgres → Zoho        |
-| GET    | `/api/admin/leads` | admin | Latest 100 leads                      |
+| Method | Path                                 | Auth  | Description                                      |
+| ------ | ------------------------------------ | ----- | ------------------------------------------------ |
+| GET    | `/health`                            | –     | Health check                                     |
+| *      | `/api/auth/*`                        | –     | better-auth (sign up/in/out, session)            |
+| GET    | `/api/me`                            | user  | Current user                                     |
+| GET    | `/api/testimonials?limit=&featured=` | –     | Approved testimonials (no emails)                |
+| POST   | `/api/testimonials`                  | –     | Submit (linked to the user if signed in)         |
+| GET    | `/api/testimonials/mine`             | user  | Your testimonials with status                    |
+| DELETE | `/api/testimonials/mine/:id`         | user  | Withdraw your testimonial                        |
+| GET    | `/api/admin/stats`                   | admin | Counts by status, average rating, featured count |
+| GET    | `/api/admin/testimonials?status=`    | admin | All testimonials (incl. email, CRM status)       |
+| PATCH  | `/api/admin/testimonials/:id`        | admin | `{ status?, featured? }`                         |
+| POST   | `/api/admin/testimonials/:id/resync` | admin | Retry the Zoho sync                              |
+| DELETE | `/api/admin/testimonials/:id`        | admin | Delete                                           |
+
+The public submit endpoint has a hidden honeypot field (`website`) to stop simple spam bots.
 
 ## Deploying to Cloudflare Workers
 
