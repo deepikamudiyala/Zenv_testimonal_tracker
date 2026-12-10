@@ -1,0 +1,135 @@
+---
+import "../styles/auth.css";
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login | Zenv Testimonial Tracker</title>
+  </head>
+  <body>
+    <main class="card">
+      <div class="tabs">
+        <button id="tab-signup" class="tab active" type="button">Sign up</button>
+        <button id="tab-login" class="tab" type="button">Log in</button>
+      </div>
+
+      <form id="auth-form">
+        <div id="name-field">
+          <label for="name">Name</label>
+          <input id="name" type="text" placeholder="Your name" required />
+        </div>
+
+        <label for="email">Email</label>
+        <input id="email" type="email" placeholder="you@example.com" required />
+
+        <label for="password">Password</label>
+        <input id="password" type="password" placeholder="Min 8 characters" minlength="8" required />
+
+        <button id="submit-btn" class="btn" type="submit">Sign up</button>
+      </form>
+
+      <div id="otp-section" hidden>
+        <label for="otp">Enter OTP</label>
+        <input id="otp" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit code" />
+        <button id="verify-btn" class="btn" type="button">Verify OTP</button>
+        <button id="resend-btn" class="link" type="button">Resend OTP</button>
+      </div>
+
+      <p id="message"></p>
+      <a href="/" class="link">← Back to home</a>
+    </main>
+
+    <script>
+      import { authClient } from "../auth-client";
+
+      const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+
+      const form = $<HTMLFormElement>("#auth-form");
+      const nameField = $<HTMLDivElement>("#name-field");
+      const nameInput = $<HTMLInputElement>("#name");
+      const emailInput = $<HTMLInputElement>("#email");
+      const passwordInput = $<HTMLInputElement>("#password");
+      const submitBtn = $<HTMLButtonElement>("#submit-btn");
+      const otpSection = $<HTMLDivElement>("#otp-section");
+      const otpInput = $<HTMLInputElement>("#otp");
+      const message = $<HTMLParagraphElement>("#message");
+
+      let mode: "signup" | "login" = "signup";
+
+      function show(text: string, isError = false) {
+        message.textContent = text;
+        message.className = isError ? "error" : "success";
+      }
+
+      function setMode(newMode: "signup" | "login") {
+        mode = newMode;
+        nameField.hidden = mode === "login";
+        nameInput.required = mode === "signup";
+        submitBtn.textContent = mode === "signup" ? "Sign up" : "Log in";
+        $("#tab-signup").classList.toggle("active", mode === "signup");
+        $("#tab-login").classList.toggle("active", mode === "login");
+        otpSection.hidden = true;
+        show("");
+      }
+
+      $("#tab-signup").addEventListener("click", () => setMode("signup"));
+      $("#tab-login").addEventListener("click", () => setMode("login"));
+      // Open the right tab from the URL: /login → Sign up, /login?mode=login → Log in
+      const params = new URLSearchParams(location.search);
+      setMode(params.get("mode") === "login" ? "login" : "signup");
+      // 1) Sign up or log in
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const email = emailInput.value.trim();
+        const password = passwordInput.value;
+
+        if (mode === "signup") {
+          const { error } = await authClient.signUp.email({
+            name: nameInput.value.trim(),
+            email,
+            password,
+          });
+          if (error) return show(error.message ?? "Sign up failed", true);
+          otpSection.hidden = false;
+          show("We sent a 6-digit OTP to your email.");
+        } else {
+          const { error } = await authClient.signIn.email({ email, password });
+          if (error) {
+            if (error.status === 403) {
+              await authClient.emailOtp.sendVerificationOtp({ email, type: "email-verification" });
+              otpSection.hidden = false;
+              return show("Please verify your email. We sent a new OTP.", true);
+            }
+            return show(error.message ?? "Login failed", true);
+          }
+          location.href = "/";
+        }
+      });
+
+      // 2) Verify the OTP, then log in
+      $("#verify-btn").addEventListener("click", async () => {
+        const email = emailInput.value.trim();
+        const { error } = await authClient.emailOtp.verifyEmail({
+          email,
+          otp: otpInput.value.trim(),
+        });
+        if (error) return show(error.message ?? "Invalid OTP", true);
+
+        const res = await authClient.signIn.email({ email, password: passwordInput.value });
+        if (res.error) return show(res.error.message ?? "Login failed", true);
+        location.href = "/";
+      });
+
+      // 3) Resend the OTP
+      $("#resend-btn").addEventListener("click", async () => {
+        const { error } = await authClient.emailOtp.sendVerificationOtp({
+          email: emailInput.value.trim(),
+          type: "email-verification",
+        });
+        show(error ? error.message ?? "Could not resend" : "New OTP sent!", !!error);
+      });
+    </script>
+  </body>
+</html>
