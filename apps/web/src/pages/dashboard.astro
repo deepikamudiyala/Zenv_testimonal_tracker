@@ -1,0 +1,504 @@
+---
+import ThemeInit from "../components/ThemeInit.astro";
+import "../styles/theme.css";
+import "../styles/dashboard.css";
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard | ZenCube</title>
+    <ThemeInit />
+  </head>
+  <body>
+    <!-- ================= Top bar ================= -->
+    <header class="topbar">
+      <button class="menu-btn" id="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+      </button>
+      <a href="/" class="logo"><span class="logo-mark">Z</span>Zen<b>Cube</b></a>
+      <span class="crumb" id="crumb">Overview</span>
+      <div class="topbar-right">
+        <span class="sample-tag" title="Showing sample data until real data is added">Sample data</span>
+        <a href="/profile" title="My profile"><span class="ava" id="me-ava">?</span></a>
+      </div>
+    </header>
+
+    <!-- ================= Slide-out menu ================= -->
+    <div class="scrim" id="scrim" hidden></div>
+    <nav class="drawer" id="drawer" aria-label="Main menu" aria-hidden="true">
+      <div class="drawer-head">
+        <a href="/" class="logo"><span class="logo-mark">Z</span>Zen<b>Cube</b></a>
+        <button class="icon-btn" id="close-btn" aria-label="Close menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
+
+      <div class="drawer-user">
+        <span class="ava" id="d-ava">?</span>
+        <div><b id="d-name">…</b><small id="d-email"></small></div>
+      </div>
+
+      <div class="drawer-label">Dashboard</div>
+      <a href="#overview" class="nav-item" data-view="overview"><span class="ni">▦</span>Overview</a>
+      <a href="#testimonials" class="nav-item" data-view="testimonials"><span class="ni">❝</span>Testimonials<em class="count" id="c-tes"></em></a>
+      <a href="#referrals" class="nav-item" data-view="referrals"><span class="ni">⇄</span>Referrals<em class="count" id="c-ref"></em></a>
+      <a href="#linkedin" class="nav-item" data-view="linkedin"><span class="ni">in</span>LinkedIn posts<em class="count" id="c-li"></em></a>
+
+      <div class="drawer-label">Account</div>
+      <a href="/profile" class="nav-item"><span class="ni">👤</span>My profile</a>
+      <a href="/" class="nav-item"><span class="ni">⌂</span>Home</a>
+
+      <div class="drawer-bottom">
+        <button class="nav-item danger" id="logout-btn"><span class="ni">⏻</span>Log out</button>
+      </div>
+    </nav>
+
+    <!-- ================= Content ================= -->
+    <main class="main">
+      <div class="view-head">
+        <div>
+          <h1 id="view-title">Overview</h1>
+          <p id="view-sub"></p>
+        </div>
+        <div class="view-tabs" id="view-tabs">
+          <a href="#overview" data-view="overview">Overview</a>
+          <a href="#testimonials" data-view="testimonials">Testimonials</a>
+          <a href="#referrals" data-view="referrals">Referrals</a>
+          <a href="#linkedin" data-view="linkedin">LinkedIn</a>
+        </div>
+      </div>
+      <div class="bento" id="view"></div>
+    </main>
+
+    <script>
+      import { authClient } from "../lib/auth-client";
+      import {
+        testimonials, referrals, linkedinPosts, monthly, lastMonthLabels,
+        type Referral,
+      } from "../lib/demo-data";
+
+      const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+
+      // ================= helpers =================
+      const esc = (s: string) =>
+        s.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]!);
+      const initials = (n: string) => n.split(/\s+/).map((p) => p[0] ?? "").join("").slice(0, 2).toUpperCase();
+      const COLORS = ["#6366f1", "#ec4899", "#8b5cf6", "#0ea5e9", "#f59e0b", "#10b981", "#ef4444", "#14b8a6"];
+      const colorFor = (n: string) => COLORS[[...n].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
+      const ava = (name: string, size = "") =>
+        `<span class="ava ${size}" style="background:${colorFor(name)}">${esc(initials(name))}</span>`;
+      const stars = (r: number) => "★".repeat(r) + `<span style="opacity:.25">${"★".repeat(5 - r)}</span>`;
+      const fmt = (n: number) => (n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(n));
+      const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+      const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
+      const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+      const labels = lastMonthLabels();
+
+      const REF_STATUS: Record<Referral["status"], [string, string]> = {
+        shared: ["Link shared", "tag-blue"],
+        signed_up: ["Signed up", "tag-amber"],
+        converted: ["Converted", "tag-green"],
+      };
+
+      function leaderboard() {
+        const map = new Map<string, { total: number; converted: number }>();
+        for (const r of referrals) {
+          const e = map.get(r.referrer) ?? { total: 0, converted: 0 };
+          e.total++;
+          if (r.status === "converted") e.converted++;
+          map.set(r.referrer, e);
+        }
+        return [...map.entries()].sort((a, b) => b[1].total - a[1].total || b[1].converted - a[1].converted);
+      }
+
+      function columnChart() {
+        const max = Math.max(...labels.map((_, i) => monthly.testimonials[i] + monthly.referrals[i] + monthly.linkedin[i]));
+        const seg = (n: number, color: string) => (n ? `<div style="flex:${n};background:${color}"></div>` : "");
+        return `<div class="cols">${labels
+          .map((l, i) => {
+            const t = monthly.testimonials[i], r = monthly.referrals[i], li = monthly.linkedin[i];
+            const total = t + r + li;
+            return `<div class="col">
+              <div class="col-track"><div class="col-bar" style="height:${(total / max) * 100}%">
+                ${seg(r, "#8b5cf6")}${seg(t, "#ec4899")}${seg(li, "#3b82f6")}
+              </div></div>
+              <span class="col-label">${l}</span>
+            </div>`;
+          })
+          .join("")}</div>
+          <div class="legend"><span><i style="background:#3b82f6"></i>LinkedIn</span><span><i style="background:#ec4899"></i>Testimonials</span><span><i style="background:#8b5cf6"></i>Referrals</span></div>`;
+      }
+
+      function areaChart(values: number[]) {
+        const w = 400, h = 140, max = Math.max(...values) * 1.15;
+        const pts = values.map((v, i) => [(i * w) / (values.length - 1), h - (v / max) * h]);
+        const line = pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+        const area = `${line} L${w},${h} L0,${h} Z`;
+        return `<div class="area-wrap">
+          <svg class="area" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+            <defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#6366f1" stop-opacity=".35" /><stop offset="1" stop-color="#6366f1" stop-opacity="0" />
+            </linearGradient></defs>
+            <path d="${area}" fill="url(#ag)" />
+            <path d="${line}" fill="none" stroke="#6366f1" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round" />
+          </svg>
+          <div class="axis">${labels.map((l) => `<span>${l}</span>`).join("")}</div>
+        </div>`;
+      }
+
+      function testimonialCard(t: (typeof testimonials)[number], extra = "") {
+        return `<section class="tile ${extra}">
+          <div class="card-top">
+            <div class="person">${ava(t.name)}<div><b>${esc(t.name)}</b><small>${esc(t.role)}</small></div></div>
+            <span class="tag ${t.status === "approved" ? "tag-green" : "tag-amber"}">${t.status === "approved" ? "Approved" : "Pending"}</span>
+          </div>
+          <div class="stars">${stars(t.rating)}</div>
+          <p class="quote" style="margin-top:.6rem">“${esc(t.quote)}”</p>
+          <div class="card-meta"><span>${day(t.date)}</span></div>
+        </section>`;
+      }
+
+      function postCard(p: (typeof linkedinPosts)[number], extra = "") {
+        return `<section class="tile li-card ${extra}">
+          <div class="li-head">${ava(p.author)}<div class="who"><b>${esc(p.author)}</b><small>${esc(p.headline)} · ${day(p.date)}</small></div><span class="li-logo">in</span></div>
+          <p class="li-text">${esc(p.text)}</p>
+          <div class="li-stats">
+            <span>👁 <b>${fmt(p.impressions)}</b> impressions</span>
+            <span>👍 <b>${p.reactions}</b></span>
+            <span>💬 <b>${p.comments}</b></span>
+            <span>🔁 <b>${p.reposts}</b></span>
+          </div>
+        </section>`;
+      }
+
+      // ================= views =================
+      const tApproved = testimonials.filter((t) => t.status === "approved").length;
+      const tPending = testimonials.length - tApproved;
+      const avgRating = (sum(testimonials.map((t) => t.rating)) / testimonials.length).toFixed(1);
+      const rConverted = referrals.filter((r) => r.status === "converted").length;
+      const rSigned = referrals.filter((r) => r.status !== "shared").length;
+      const totalImpr = sum(linkedinPosts.map((p) => p.impressions));
+      const totalReact = sum(linkedinPosts.map((p) => p.reactions));
+      const totalComm = sum(linkedinPosts.map((p) => p.comments));
+      const topPost = [...linkedinPosts].sort((a, b) => b.reactions - a.reactions)[0];
+
+      const VIEWS: Record<string, { title: string; sub: string; render: () => string }> = {
+        overview: {
+          title: "Overview",
+          sub: "Everything happening in your pilot program at a glance.",
+          render: () => {
+            const latest = testimonials.find((t) => t.status === "approved")!;
+            const leaders = leaderboard().slice(0, 3);
+            return `
+              <section class="tile tile-hero span-2">
+                <span class="tile-title">This month</span>
+                <h2>Your pilot is growing 🚀</h2>
+                <p>${rConverted} referrals converted and ${tApproved} testimonials approved so far.</p>
+                <div class="hero-stats">
+                  <div><b>${referrals.length}</b><small>Referrals</small></div>
+                  <div><b>${testimonials.length}</b><small>Testimonials</small></div>
+                  <div><b>${linkedinPosts.length}</b><small>LinkedIn posts</small></div>
+                </div>
+              </section>
+
+              <a href="#testimonials" class="tile">
+                <span class="arrow">↗</span>
+                <span class="tile-title"><i class="dot" style="background:#ec4899"></i>Testimonials</span>
+                <div class="big-num">${avgRating}<small> / 5</small></div>
+                <div class="stars" style="margin-top:.3rem">${stars(Math.round(Number(avgRating)))}</div>
+                <p class="sub">${tApproved} approved · ${tPending} pending</p>
+              </a>
+
+              <a href="#referrals" class="tile">
+                <span class="arrow">↗</span>
+                <span class="tile-title"><i class="dot" style="background:#8b5cf6"></i>Referrals</span>
+                <div class="big-num">${pct(rConverted, referrals.length)}<small>%</small></div>
+                <p class="sub">conversion rate</p>
+                <div class="tile-foot"><div class="meter"><div style="width:${pct(rConverted, referrals.length)}%;background:#8b5cf6"></div></div></div>
+              </a>
+
+              <section class="tile span-2 row-2">
+                <span class="tile-title">Monthly activity</span>
+                ${columnChart()}
+              </section>
+
+              <a href="#linkedin" class="tile span-2">
+                <span class="arrow">↗</span>
+                <span class="tile-title"><i class="dot" style="background:#0a66c2"></i>Top LinkedIn post</span>
+                <div class="person" style="margin-bottom:.7rem">${ava(topPost.author, "sm")}<div><b>${esc(topPost.author)}</b><small>${day(topPost.date)}</small></div></div>
+                <p class="li-text" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(topPost.text)}</p>
+                <div class="li-stats"><span>👁 <b>${fmt(topPost.impressions)}</b></span><span>👍 <b>${topPost.reactions}</b></span><span>💬 <b>${topPost.comments}</b></span></div>
+              </a>
+
+              <section class="tile">
+                <span class="quote-mark">“</span>
+                <p class="quote" style="display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden">${esc(latest.quote)}</p>
+                <div class="person tile-foot">${ava(latest.name, "sm")}<div><b>${esc(latest.name)}</b><small>${esc(latest.role)}</small></div></div>
+              </section>
+
+              <section class="tile">
+                <span class="tile-title">Top referrers</span>
+                <div class="leader">${leaders
+                  .map(([name, s], i) => `<div class="leader-row"><span class="rank">${["🥇", "🥈", "🥉"][i]}</span>${ava(name, "sm")}
+                    <div class="who"><b>${esc(name.split(" ")[0])}</b><small>${s.converted} converted</small></div><span class="n">${s.total}</span></div>`)
+                  .join("")}</div>
+              </section>`;
+          },
+        },
+
+        testimonials: {
+          title: "Testimonials",
+          sub: "What pilot users are saying, with approval status.",
+          render: () => {
+            const featured = [...testimonials].filter((t) => t.status === "approved").sort((a, b) => b.rating - a.rating)[0];
+            const dist = [5, 4, 3, 2, 1].map((s) => [s, testimonials.filter((t) => t.rating === s).length] as const);
+            const rest = testimonials.filter((t) => t.id !== featured.id);
+            return `
+              <section class="tile span-2 row-2" style="background:linear-gradient(160deg,var(--primary-soft),var(--surface) 60%)">
+                <span class="tile-title">⭐ Featured testimonial</span>
+                <span class="quote-mark" style="font-size:5rem">“</span>
+                <p class="quote big">${esc(featured.quote)}</p>
+                <div class="tile-foot" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap">
+                  <div class="person">${ava(featured.name, "lg")}<div><b>${esc(featured.name)}</b><small>${esc(featured.role)}</small></div></div>
+                  <div class="stars" style="font-size:1.2rem">${stars(featured.rating)}</div>
+                </div>
+              </section>
+
+              <section class="tile">
+                <span class="tile-title">Average rating</span>
+                <div class="big-num">${avgRating}<small> / 5</small></div>
+                <div class="stack" style="margin-top:1rem">${dist
+                  .map(([s, n]) => `<div class="meter-row" style="grid-template-columns:28px 1fr 20px"><span>${s}★</span><div class="meter"><div style="width:${pct(n, testimonials.length)}%;background:#f59e0b"></div></div><b>${n}</b></div>`)
+                  .join("")}</div>
+              </section>
+
+              <section class="tile">
+                <span class="tile-title">Approval status</span>
+                <div class="ring" style="--p:${pct(tApproved, testimonials.length)}"><span>${pct(tApproved, testimonials.length)}%</span></div>
+                <div class="legend" style="justify-content:center"><span><i style="background:var(--primary)"></i>${tApproved} approved</span><span><i style="background:var(--surface-2)"></i>${tPending} pending</span></div>
+              </section>
+
+              <section class="tile mini">
+                <div class="mini-icon" style="background:var(--green-soft)">✅</div>
+                <div class="big-num">${tApproved}</div><p class="sub">Approved, ready to publish</p>
+              </section>
+
+              <section class="tile mini">
+                <div class="mini-icon" style="background:var(--amber-soft)">⏳</div>
+                <div class="big-num">${tPending}</div><p class="sub">Waiting for review</p>
+              </section>
+
+              ${rest.map((t, i) => testimonialCard(t, i === 0 ? "span-2" : "")).join("")}`;
+          },
+        },
+
+        referrals: {
+          title: "Referrals",
+          sub: "Who is bringing new users into the pilot, and how many convert.",
+          render: () => {
+            const leaders = leaderboard().slice(0, 5);
+            const channels = ["WhatsApp", "College group", "LinkedIn", "Instagram", "Email"].map(
+              (c) => [c, referrals.filter((r) => r.channel === c).length] as const,
+            );
+            const funnel = [
+              ["Link shared", referrals.length, "#6366f1"],
+              ["Signed up", rSigned, "#8b5cf6"],
+              ["Converted", rConverted, "#10b981"],
+            ] as const;
+            return `
+              <section class="tile mini">
+                <div class="mini-icon" style="background:var(--primary-soft)">🔗</div>
+                <div class="big-num">${referrals.length}</div><p class="sub">Total referrals</p>
+              </section>
+              <section class="tile mini">
+                <div class="mini-icon" style="background:var(--amber-soft)">📝</div>
+                <div class="big-num">${rSigned}</div><p class="sub">Signed up</p>
+              </section>
+              <section class="tile mini">
+                <div class="mini-icon" style="background:var(--green-soft)">🎉</div>
+                <div class="big-num">${rConverted}</div><p class="sub">Converted</p>
+              </section>
+              <section class="tile">
+                <span class="tile-title">Conversion rate</span>
+                <div class="ring" style="--p:${pct(rConverted, referrals.length)}"><span>${pct(rConverted, referrals.length)}%</span></div>
+              </section>
+
+              <section class="tile span-2">
+                <span class="tile-title">Referral funnel</span>
+                <div class="funnel">${funnel
+                  .map(([label, n, color]) => `<div class="funnel-step">
+                    <div class="top"><b>${label}</b><span>${pct(n, referrals.length)}%</span></div>
+                    <div class="funnel-bar" style="width:${Math.max(pct(n, referrals.length), 12)}%;background:${color}">${n}</div>
+                  </div>`)
+                  .join("")}</div>
+                <p class="sub tile-foot">Out of every 10 links shared, about ${Math.round((rConverted / referrals.length) * 10)} turn into converted users.</p>
+              </section>
+
+              <section class="tile span-2 row-2">
+                <span class="tile-title">🏆 Top referrers</span>
+                <div class="leader">${leaders
+                  .map(([name, s], i) => `<div class="leader-row"><span class="rank">${i + 1}</span>${ava(name, "sm")}
+                    <div class="who"><b>${esc(name)}</b><small>${s.converted} of ${s.total} converted</small></div><span class="n">${s.total}</span></div>`)
+                  .join("")}</div>
+              </section>
+
+              <section class="tile span-2">
+                <span class="tile-title">Channels</span>
+                <div class="stack">${channels
+                  .map(([c, n]) => `<div class="meter-row" style="grid-template-columns:110px 1fr 24px"><span>${c}</span><div class="meter"><div style="width:${pct(n, referrals.length)}%;background:#8b5cf6"></div></div><b>${n}</b></div>`)
+                  .join("")}</div>
+              </section>
+
+              <section class="tile span-4">
+                <span class="tile-title">All referrals</span>
+                <div class="table-wrap"><table>
+                  <thead><tr><th>Referred by</th><th>New user</th><th>Channel</th><th>Status</th><th>Date</th></tr></thead>
+                  <tbody>${referrals
+                    .map((r) => `<tr>
+                      <td><div class="person">${ava(r.referrer, "sm")}<b>${esc(r.referrer)}</b></div></td>
+                      <td>${esc(r.referred)}</td>
+                      <td>${esc(r.channel)}</td>
+                      <td><span class="tag ${REF_STATUS[r.status][1]}">${REF_STATUS[r.status][0]}</span></td>
+                      <td style="color:var(--faint)">${day(r.date)}</td>
+                    </tr>`)
+                    .join("")}</tbody>
+                </table></div>
+              </section>`;
+          },
+        },
+
+        linkedin: {
+          title: "LinkedIn posts",
+          sub: "Posts about the pilot and how they are performing.",
+          render: () => {
+            const others = linkedinPosts.filter((p) => p.id !== topPost.id);
+            const maxEng = Math.max(...linkedinPosts.map((p) => p.reactions + p.comments + p.reposts));
+            return `
+              <section class="tile mini">
+                <div class="mini-icon" style="background:#0a66c2;color:#fff;font-weight:800">in</div>
+                <div class="big-num">${linkedinPosts.length}</div><p class="sub">Posts</p>
+              </section>
+              <section class="tile mini">
+                <div class="mini-icon" style="background:var(--primary-soft)">👁</div>
+                <div class="big-num">${fmt(totalImpr)}</div><p class="sub">Impressions</p>
+              </section>
+              <section class="tile mini">
+                <div class="mini-icon" style="background:var(--blue-soft)">👍</div>
+                <div class="big-num">${totalReact}</div><p class="sub">Reactions</p>
+              </section>
+              <section class="tile mini">
+                <div class="mini-icon" style="background:var(--green-soft)">💬</div>
+                <div class="big-num">${totalComm}</div><p class="sub">Comments</p>
+              </section>
+
+              ${postCard(topPost, "span-2").replace('<div class="li-head">', '<span class="tile-title">🔥 Top post</span><div class="li-head">')}
+
+              <section class="tile span-2">
+                <span class="tile-title">Impressions over time</span>
+                ${areaChart(monthly.impressions)}
+              </section>
+
+              <section class="tile span-4">
+                <span class="tile-title">Engagement per post</span>
+                <div class="stack">${linkedinPosts
+                  .map((p) => {
+                    const e = p.reactions + p.comments + p.reposts;
+                    return `<div class="meter-row" style="grid-template-columns:90px 1fr 34px"><span>${esc(p.author.split(" ")[0])}</span><div class="meter"><div style="width:${pct(e, maxEng)}%;background:#0a66c2"></div></div><b>${e}</b></div>`;
+                  })
+                  .join("")}</div>
+              </section>
+
+              ${others.map((p) => postCard(p, "span-2")).join("")}`;
+          },
+        },
+      };
+
+      // ================= routing (#overview, #testimonials, ...) =================
+      function render() {
+        const key = location.hash.slice(1);
+        const name = key in VIEWS ? key : "overview";
+        const v = VIEWS[name];
+        $("#view-title").textContent = v.title;
+        $("#view-sub").textContent = v.sub;
+        $("#crumb").textContent = v.title;
+        document.title = `${v.title} | ZenCube`;
+        $("#view").innerHTML = v.render();
+        document.querySelectorAll<HTMLElement>("[data-view]").forEach((a) =>
+          a.classList.toggle("active", a.dataset.view === name),
+        );
+        window.scrollTo({ top: 0 });
+      }
+      window.addEventListener("hashchange", () => {
+        closeMenu();
+        render();
+      });
+
+      // ================= slide-out menu =================
+      const drawer = $("#drawer");
+      const scrim = $("#scrim");
+      const menuBtn = $<HTMLButtonElement>("#menu-btn");
+
+      function openMenu() {
+        drawer.classList.add("open");
+        drawer.setAttribute("aria-hidden", "false");
+        scrim.hidden = false;
+        menuBtn.setAttribute("aria-expanded", "true");
+      }
+      function closeMenu() {
+        drawer.classList.remove("open");
+        drawer.setAttribute("aria-hidden", "true");
+        scrim.hidden = true;
+        menuBtn.setAttribute("aria-expanded", "false");
+      }
+      menuBtn.addEventListener("click", openMenu);
+      $("#close-btn").addEventListener("click", closeMenu);
+      scrim.addEventListener("click", closeMenu);
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closeMenu();
+      });
+      // clicking the menu item for the view you're already on should still close the menu
+      drawer.querySelectorAll("a[data-view]").forEach((a) => a.addEventListener("click", closeMenu));
+
+      $("#c-tes").textContent = String(testimonials.length);
+      $("#c-ref").textContent = String(referrals.length);
+      $("#c-li").textContent = String(linkedinPosts.length);
+
+      $("#logout-btn").addEventListener("click", async () => {
+        await authClient.signOut();
+        location.href = "/";
+      });
+
+      // ================= start =================
+      function setUserAvatar(el: HTMLElement, name: string, image?: string | null) {
+        if (image) {
+          const img = document.createElement("img");
+          img.src = image;
+          img.alt = name;
+          img.className = el.className;
+          el.replaceWith(img);
+        } else {
+          el.textContent = initials(name);
+          el.style.background = colorFor(name);
+        }
+      }
+
+      async function init() {
+        const { data } = await authClient.getSession();
+        if (!data) {
+          location.href = "/login?mode=login";
+          return;
+        }
+        const u = data.user;
+        $("#d-name").textContent = u.name;
+        $("#d-email").textContent = u.email;
+        setUserAvatar($("#me-ava"), u.name, u.image);
+        setUserAvatar($("#d-ava"), u.name, u.image);
+      }
+
+      render();
+      init();
+    </script>
+  </body>
+</html>

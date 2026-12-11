@@ -1,15 +1,117 @@
-* { box-sizing: border-box; font-family: system-ui, sans-serif; }
-body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f4f5fb; }
-.card { background: #fff; padding: 2rem; border-radius: 12px; width: 360px;
-        box-shadow: 0 4px 20px rgba(0,0,0,.08); display: flex; flex-direction: column; gap: .6rem; }
-form, #otp-section { display: flex; flex-direction: column; gap: .5rem; }
-label { font-size: .85rem; font-weight: 600; }
-input { padding: .6rem; border: 1px solid #ccc; border-radius: 8px; }
-.btn { padding: .7rem; border: none; border-radius: 8px; background: #4f46e5; color: #fff;
-       cursor: pointer; text-align: center; text-decoration: none; font-weight: 600; }
-.tabs { display: flex; gap: .5rem; }
-.tab { flex: 1; padding: .5rem; border: 1px solid #ddd; background: #fff; border-radius: 8px; cursor: pointer; }
-.tab.active { background: #4f46e5; color: #fff; border-color: #4f46e5; }
-.link { background: none; border: none; color: #4f46e5; cursor: pointer; font-size: .85rem; }
-.error { color: #dc2626; } .success { color: #16a34a; }
+* { box-sizing: border-box; margin: 0; font-family: system-ui, -apple-system, sans-serif; }
+body { background: #f8fafc; color: #0f172a; }
+a { color: inherit; text-decoration: none; }
 [hidden] { display: none !important; }
+
+/* ---------- Auth page: split layout ---------- */
+.auth-page { display: grid; grid-template-columns: 1fr 1fr; min-height: 100vh; }
+
+.brand-panel { position: relative; overflow: hidden; background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+  color: #fff; padding: 3rem; display: flex; flex-direction: column; justify-content: space-between; }
+.brand-panel::after { content: ""; position: absolute; width: 420px; height: 420px; border-radius: 50%;
+  background: rgba(255,255,255,.08); right: -140px; bottom: -140px; }
+.brand-panel .logo { font-size: 1.5rem; font-weight: 800; }
+.brand-panel h1 { font-size: 2.3rem; line-height: 1.2; margin-bottom: 1rem; }
+.brand-panel p { opacity: .85; font-size: 1.05rem; max-width: 420px; }
+.brand-panel ul { list-style: none; padding: 0; display: grid; gap: .8rem; margin-top: 2rem; }
+.brand-panel li::before { content: "✓"; display: inline-grid; place-items: center; width: 22px; height: 22px;
+  border-radius: 50%; background: rgba(255,255,255,.2); margin-right: .6rem; font-size: .75rem; }
+.brand-panel small { opacity: .7; }
+
+.form-panel { display: grid; place-items: center; padding: 2rem; background: #fff; }
+.form-box { width: 100%; max-width: 400px; }
+.back { color: #64748b; font-size: .9rem; display: inline-block; margin-bottom: 2.5rem; }
+.back:hover { color: #4f46e5; }
+
+h2 { font-size: 1.8rem; margin-bottom: .35rem; }
+.sub { color: #64748b; margin-bottom: 1.75rem; line-height: 1.5; }
+
+/* ---------- Form fields ---------- */
+.field { display: flex; flex-direction: column; gap: .4rem; margin-bottom: 1rem; }
+.field label { font-size: .85rem; font-weight: 600; color: #334155; }
+.optional { font-weight: 400; color: #94a3b8; }
+.field input, .field select, .field textarea { width: 100%; padding: .75rem .9rem; border: 1.5px solid #e2e8f0;
+  border-radius: 10px; font-size: .95rem; background: #fff; transition: border-color .15s, box-shadow .15s; }
+.field textarea { resize: vertical; min-height: 90px; }
+.field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: #4f46e5;
+  box-shadow: 0 0 0 4px rgba(79,70,229,.12); }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+.password-wrap { position: relative; }
+.password-wrap input { padding-right: 4rem; }
+.password-wrap button { position: absolute; right: .7rem; top: 50%; transform: translateY(-50%);
+  background: none; border: none; color: #4f46e5; font-weight: 600; cursor: pointer; font-size: .8rem; }
+
+/* ---------- Buttons ---------- */
+.btn-primary { display: block; width: 100%; padding: .85rem; border: none; border-radius: 10px; background: #4f46e5;
+  color: #fff; font-weight: 600; font-size: 1rem; cursor: pointer; margin-top: .5rem; text-align: center;
+  transition: background .15s; }
+.btn-primary:hover { background: #4338ca; }
+.btn-primary:disabled { opacity: .6; cursor: not-allowed; }
+.btn-ghost { display: inline-block; padding: .85rem 1.2rem; border: 1.5px solid #e2e8f0; border-radius: 10px;
+  background: #fff; color: #334155; font-weight: 600; cursor: pointer; font-size: 1rem; text-align: center; }
+.btn-ghost:hover { background: #f1f5f9; }
+.btn-secondary { display: inline-block; padding: .5rem 1rem; border: 1.5px solid #4f46e5; border-radius: 8px;
+  color: #4f46e5; font-weight: 600; font-size: .85rem; cursor: pointer; background: #fff; }
+.btn-secondary:hover { background: #eef2ff; }
+.link { background: none; border: none; color: #4f46e5; font-weight: 600; cursor: pointer; font-size: inherit; padding: 0; }
+.link:hover { text-decoration: underline; }
+.switch .link { margin-left: .3rem; }
+.switch { text-align: center; margin-top: 1.5rem; color: #64748b; font-size: .9rem; }
+
+/* ---------- OTP boxes ---------- */
+.otp-boxes { display: flex; gap: .6rem; justify-content: space-between; margin-bottom: 1rem; }
+.otp-boxes input { width: 54px; height: 60px; text-align: center; font-size: 1.5rem; font-weight: 700;
+  border: 1.5px solid #e2e8f0; border-radius: 10px; }
+.otp-boxes input:focus { outline: none; border-color: #4f46e5; box-shadow: 0 0 0 4px rgba(79,70,229,.12); }
+
+#message { margin-top: 1rem; font-size: .9rem; text-align: center; min-height: 1.2em; }
+.error { color: #dc2626; }
+.success { color: #16a34a; }
+
+/* ---------- Profile pages ---------- */
+.profile-page { min-height: 100vh; display: grid; place-items: center; padding: 2rem;
+  background: linear-gradient(180deg, #eef2ff 0%, #f8fafc 100%); }
+.profile-card { width: 100%; max-width: 560px; background: #fff; padding: 2.5rem; border-radius: 16px;
+  box-shadow: 0 10px 40px rgba(15,23,42,.08); }
+.avatar-picker { display: flex; align-items: center; gap: 1.25rem; margin-bottom: 1.5rem; }
+.avatar { width: 88px; height: 88px; border-radius: 50%; object-fit: cover; background: #e0e7ff; color: #4f46e5;
+  display: grid; place-items: center; font-size: 2rem; font-weight: 700; flex-shrink: 0; }
+.avatar-lg { width: 112px; height: 112px; font-size: 2.6rem; border: 4px solid #fff; box-shadow: 0 6px 20px rgba(79,70,229,.25); }
+.avatar-actions { display: flex; align-items: center; gap: .9rem; }
+.hint { font-size: .8rem; color: #94a3b8; margin-top: .5rem; }
+.actions { display: flex; gap: .75rem; margin-top: 1.75rem; }
+.actions .btn-primary { margin-top: 0; flex: 1; }
+
+/* Profile view */
+.profile-cover { height: 110px; margin: -2.5rem -2.5rem 0; border-radius: 16px 16px 0 0;
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 60%, #ec4899 100%); }
+.profile-head { display: flex; flex-direction: column; align-items: center; text-align: center; margin-top: -56px; }
+.profile-head h2 { margin-top: .8rem; margin-bottom: .2rem; }
+.profile-head .email { color: #64748b; font-size: .95rem; }
+.verified { display: inline-flex; align-items: center; gap: .3rem; margin-top: .6rem; padding: .25rem .7rem;
+  border-radius: 999px; background: #dcfce7; color: #15803d; font-size: .78rem; font-weight: 600; }
+.notice { margin-top: 1.5rem; padding: .9rem 1rem; border-radius: 10px; background: #fef3c7; color: #92400e;
+  font-size: .9rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.notice a { font-weight: 700; white-space: nowrap; }
+.details { margin-top: 1.75rem; display: grid; gap: .25rem; }
+.detail { display: flex; align-items: center; gap: 1rem; padding: .9rem .25rem; border-bottom: 1px solid #f1f5f9; }
+.detail:last-child { border-bottom: none; }
+.detail-icon { width: 38px; height: 38px; border-radius: 10px; background: #eef2ff; display: grid; place-items: center;
+  font-size: 1.1rem; flex-shrink: 0; }
+.detail dt { font-size: .78rem; color: #94a3b8; text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+.detail dd { margin: 0; font-weight: 600; word-break: break-word; }
+.detail dd a { color: #4f46e5; }
+.detail dd.empty { color: #cbd5e1; font-weight: 500; font-style: italic; }
+
+/* ---------- Mobile ---------- */
+@media (max-width: 860px) {
+  .auth-page { grid-template-columns: 1fr; }
+  .brand-panel { display: none; }
+}
+@media (max-width: 480px) {
+  .otp-boxes input { width: 44px; height: 52px; font-size: 1.25rem; }
+  .profile-card { padding: 1.5rem; }
+  .profile-cover { margin: -1.5rem -1.5rem 0; }
+  .field-row { grid-template-columns: 1fr; }
+}

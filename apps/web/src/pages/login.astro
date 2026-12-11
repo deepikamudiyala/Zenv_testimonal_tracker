@@ -1,4 +1,6 @@
 ---
+import ThemeInit from "../components/ThemeInit.astro";
+import "../styles/theme.css";
 import "../styles/auth.css";
 ---
 <!doctype html>
@@ -6,55 +8,116 @@ import "../styles/auth.css";
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Login | Zenv Testimonial Tracker</title>
+    <title>Sign up | ZenCube</title>
+    <ThemeInit />
   </head>
   <body>
-    <main class="card">
-      <div class="tabs">
-        <button id="tab-signup" class="tab active" type="button">Sign up</button>
-        <button id="tab-login" class="tab" type="button">Log in</button>
-      </div>
-
-      <form id="auth-form">
-        <div id="name-field">
-          <label for="name">Name</label>
-          <input id="name" type="text" placeholder="Your name" required />
+    <div class="auth-page">
+      <!-- Left: brand panel -->
+      <aside class="brand-panel">
+        <div class="logo">ZenCube</div>
+        <div>
+          <h1>Turn pilot users into your best advocates.</h1>
+          <p>Track referrals, LinkedIn posts and testimonials from every pilot user, all in one timeline.</p>
+          <ul>
+            <li>Referral tracking for every pilot user</li>
+            <li>Collect and approve testimonials</li>
+            <li>Reports without spreadsheets</li>
+          </ul>
         </div>
+        <small>© 2026 ZenCube</small>
+      </aside>
 
-        <label for="email">Email</label>
-        <input id="email" type="email" placeholder="you@example.com" required />
+      <!-- Right: form -->
+      <main class="form-panel">
+        <div class="form-box">
+          <div class="form-top">
+            <a href="/" class="back">← Back to home</a>
+          </div>
 
-        <label for="password">Password</label>
-        <input id="password" type="password" placeholder="Min 8 characters" minlength="8" required />
+          <!-- Step 1: details -->
+          <section id="step-details">
+            <h2 id="title">Create your account</h2>
+            <p class="sub" id="subtitle">Start tracking referrals and testimonials in minutes.</p>
 
-        <button id="submit-btn" class="btn" type="submit">Sign up</button>
-      </form>
+            <form id="auth-form">
+              <div class="field" id="name-field">
+                <label for="name">Full name</label>
+                <input id="name" type="text" placeholder="Your full name" autocomplete="name" required />
+              </div>
 
-      <div id="otp-section" hidden>
-        <label for="otp">Enter OTP</label>
-        <input id="otp" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit code" />
-        <button id="verify-btn" class="btn" type="button">Verify OTP</button>
-        <button id="resend-btn" class="link" type="button">Resend OTP</button>
-      </div>
+              <div class="field">
+                <label for="email">Email</label>
+                <input id="email" type="email" placeholder="you@example.com" autocomplete="email" required />
+              </div>
 
-      <p id="message"></p>
-      <a href="/" class="link">← Back to home</a>
-    </main>
+              <div class="field">
+                <label for="password">Password</label>
+                <div class="password-wrap">
+                  <input id="password" type="password" placeholder="At least 8 characters" minlength="8" required />
+                  <button type="button" id="toggle-pw">Show</button>
+                </div>
+              </div>
+
+              <button id="submit-btn" class="btn-primary" type="submit">Create account</button>
+            </form>
+
+            <p class="switch">
+              <span id="switch-text">Already have an account?</span>
+              <button id="switch-btn" class="link" type="button">Log in</button>
+            </p>
+          </section>
+
+          <!-- Step 2: OTP -->
+          <section id="step-otp" hidden>
+            <h2>Verify your email</h2>
+            <p class="sub">Enter the 6-digit code we sent to <b id="otp-email"></b></p>
+
+            <div class="otp-boxes">
+              <input type="text" inputmode="numeric" maxlength="1" autocomplete="one-time-code" />
+              <input type="text" inputmode="numeric" maxlength="1" />
+              <input type="text" inputmode="numeric" maxlength="1" />
+              <input type="text" inputmode="numeric" maxlength="1" />
+              <input type="text" inputmode="numeric" maxlength="1" />
+              <input type="text" inputmode="numeric" maxlength="1" />
+            </div>
+
+            <button id="verify-btn" class="btn-primary" type="button">Verify & continue</button>
+
+            <p class="switch">
+              Didn't get the code? <button id="resend-btn" class="link" type="button">Resend</button>
+            </p>
+            <p class="switch">
+              <button id="change-email" class="link" type="button">← Use a different email</button>
+            </p>
+          </section>
+
+          <p id="message"></p>
+        </div>
+      </main>
+    </div>
 
     <script>
-      import { authClient } from "../auth-client";
+      import { authClient } from "../lib/auth-client";
 
-      const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+      const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 
+      const stepDetails = $("#step-details");
+      const stepOtp = $("#step-otp");
+      const title = $("#title");
+      const subtitle = $("#subtitle");
       const form = $<HTMLFormElement>("#auth-form");
-      const nameField = $<HTMLDivElement>("#name-field");
+      const nameField = $("#name-field");
       const nameInput = $<HTMLInputElement>("#name");
       const emailInput = $<HTMLInputElement>("#email");
       const passwordInput = $<HTMLInputElement>("#password");
       const submitBtn = $<HTMLButtonElement>("#submit-btn");
-      const otpSection = $<HTMLDivElement>("#otp-section");
-      const otpInput = $<HTMLInputElement>("#otp");
-      const message = $<HTMLParagraphElement>("#message");
+      const switchText = $("#switch-text");
+      const switchBtn = $<HTMLButtonElement>("#switch-btn");
+      const otpEmail = $("#otp-email");
+      const verifyBtn = $<HTMLButtonElement>("#verify-btn");
+      const message = $("#message");
+      const otpInputs = Array.from(document.querySelectorAll<HTMLInputElement>(".otp-boxes input"));
 
       let mode: "signup" | "login" = "signup";
 
@@ -63,72 +126,150 @@ import "../styles/auth.css";
         message.className = isError ? "error" : "success";
       }
 
+      function errorText(err: unknown) {
+        console.error(err);
+        return err instanceof TypeError
+          ? "Cannot reach the server. Is the API running on port 8787?"
+          : err instanceof Error ? err.message : "Something went wrong";
+      }
+
+      // If already logged in, go straight to the dashboard
+      authClient.getSession().then(({ data }) => {
+        if (data) location.href = "/dashboard";
+      });
+
+      // ---------- Sign up / Log in switch ----------
       function setMode(newMode: "signup" | "login") {
         mode = newMode;
-        nameField.hidden = mode === "login";
-        nameInput.required = mode === "signup";
-        submitBtn.textContent = mode === "signup" ? "Sign up" : "Log in";
-        $("#tab-signup").classList.toggle("active", mode === "signup");
-        $("#tab-login").classList.toggle("active", mode === "login");
-        otpSection.hidden = true;
+        const signup = mode === "signup";
+        title.textContent = signup ? "Create your account" : "Welcome back";
+        subtitle.textContent = signup
+          ? "Start tracking referrals and testimonials in minutes."
+          : "Log in to continue to your dashboard.";
+        nameField.hidden = !signup;
+        nameInput.required = signup;
+        submitBtn.textContent = signup ? "Create account" : "Log in";
+        switchText.textContent = signup ? "Already have an account?" : "New here?";
+        switchBtn.textContent = signup ? "Log in" : "Create an account";
+        passwordInput.autocomplete = signup ? "new-password" : "current-password";
+        document.title = signup ? "Sign up | ZenCube" : "Log in | ZenCube";
         show("");
       }
 
-      $("#tab-signup").addEventListener("click", () => setMode("signup"));
-      $("#tab-login").addEventListener("click", () => setMode("login"));
-      // Open the right tab from the URL: /login → Sign up, /login?mode=login → Log in
-      const params = new URLSearchParams(location.search);
-      setMode(params.get("mode") === "login" ? "login" : "signup");
-      // 1) Sign up or log in
+      switchBtn.addEventListener("click", () => setMode(mode === "signup" ? "login" : "signup"));
+      setMode(new URLSearchParams(location.search).get("mode") === "login" ? "login" : "signup");
+
+      // ---------- Show / hide password ----------
+      $<HTMLButtonElement>("#toggle-pw").addEventListener("click", (e) => {
+        const btn = e.currentTarget as HTMLButtonElement;
+        const isHidden = passwordInput.type === "password";
+        passwordInput.type = isHidden ? "text" : "password";
+        btn.textContent = isHidden ? "Hide" : "Show";
+      });
+
+      // ---------- OTP boxes ----------
+      const getOtp = () => otpInputs.map((i) => i.value).join("");
+
+      otpInputs.forEach((input, i) => {
+        input.addEventListener("input", () => {
+          input.value = input.value.replace(/\D/g, "").slice(-1);
+          if (input.value && i < otpInputs.length - 1) otpInputs[i + 1].focus();
+          if (getOtp().length === 6) verifyBtn.click(); // auto-verify
+        });
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Backspace" && !input.value && i > 0) otpInputs[i - 1].focus();
+        });
+        input.addEventListener("paste", (e) => {
+          e.preventDefault();
+          const digits = (e.clipboardData?.getData("text") ?? "").replace(/\D/g, "").slice(0, 6);
+          digits.split("").forEach((d, j) => { if (otpInputs[j]) otpInputs[j].value = d; });
+          otpInputs[Math.min(digits.length, 5)].focus();
+          if (digits.length === 6) verifyBtn.click();
+        });
+      });
+
+      async function sendOtp(email: string) {
+        const { error } = await authClient.emailOtp.sendVerificationOtp({ email, type: "email-verification" });
+        if (error) throw new Error(error.message ?? "Could not send the code");
+      }
+
+      function goToOtpStep(email: string) {
+        otpEmail.textContent = email;
+        stepDetails.hidden = true;
+        stepOtp.hidden = false;
+        otpInputs.forEach((i) => (i.value = ""));
+        otpInputs[0].focus();
+        show("Code sent! Check your inbox (and the spam folder).");
+      }
+
+      // ---------- Step 1: create account / log in ----------
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
         const email = emailInput.value.trim();
         const password = passwordInput.value;
+        submitBtn.disabled = true;
+        show("Please wait...");
 
-        if (mode === "signup") {
-          const { error } = await authClient.signUp.email({
-            name: nameInput.value.trim(),
-            email,
-            password,
-          });
-          if (error) return show(error.message ?? "Sign up failed", true);
-          otpSection.hidden = false;
-          show("We sent a 6-digit OTP to your email.");
-        } else {
-          const { error } = await authClient.signIn.email({ email, password });
-          if (error) {
-            if (error.status === 403) {
-              await authClient.emailOtp.sendVerificationOtp({ email, type: "email-verification" });
-              otpSection.hidden = false;
-              return show("Please verify your email. We sent a new OTP.", true);
+        try {
+          if (mode === "signup") {
+            const { error } = await authClient.signUp.email({ name: nameInput.value.trim(), email, password });
+            if (error) return show(error.message ?? "Sign up failed", true);
+            await sendOtp(email);
+            goToOtpStep(email);
+          } else {
+            const { error } = await authClient.signIn.email({ email, password });
+            if (error) {
+              if (error.status === 403) { // email not verified yet
+                await sendOtp(email);
+                return goToOtpStep(email);
+              }
+              return show(error.message ?? "Login failed", true);
             }
-            return show(error.message ?? "Login failed", true);
+            location.href = "/dashboard";
           }
-          location.href = "/";
+        } catch (err) {
+          show(errorText(err), true);
+        } finally {
+          submitBtn.disabled = false;
         }
       });
 
-      // 2) Verify the OTP, then log in
-      $("#verify-btn").addEventListener("click", async () => {
-        const email = emailInput.value.trim();
-        const { error } = await authClient.emailOtp.verifyEmail({
-          email,
-          otp: otpInput.value.trim(),
-        });
-        if (error) return show(error.message ?? "Invalid OTP", true);
+      // ---------- Step 2: verify OTP ----------
+      verifyBtn.addEventListener("click", async () => {
+        const otp = getOtp();
+        if (otp.length !== 6) return show("Please enter all 6 digits.", true);
+        verifyBtn.disabled = true;
+        show("Verifying...");
 
-        const res = await authClient.signIn.email({ email, password: passwordInput.value });
-        if (res.error) return show(res.error.message ?? "Login failed", true);
-        location.href = "/";
+        try {
+          const email = emailInput.value.trim();
+          const { error } = await authClient.emailOtp.verifyEmail({ email, otp });
+          if (error) return show(error.message ?? "Invalid code", true);
+
+          const res = await authClient.signIn.email({ email, password: passwordInput.value });
+          if (res.error) return show(res.error.message ?? "Login failed", true);
+
+          location.href = "/edit-profile?welcome=1"; // profile step after sign up
+        } catch (err) {
+          show(errorText(err), true);
+        } finally {
+          verifyBtn.disabled = false;
+        }
       });
 
-      // 3) Resend the OTP
       $("#resend-btn").addEventListener("click", async () => {
-        const { error } = await authClient.emailOtp.sendVerificationOtp({
-          email: emailInput.value.trim(),
-          type: "email-verification",
-        });
-        show(error ? error.message ?? "Could not resend" : "New OTP sent!", !!error);
+        try {
+          await sendOtp(emailInput.value.trim());
+          show("New code sent!");
+        } catch (err) {
+          show(errorText(err), true);
+        }
+      });
+
+      $("#change-email").addEventListener("click", () => {
+        stepOtp.hidden = true;
+        stepDetails.hidden = false;
+        show("");
       });
     </script>
   </body>

@@ -1,0 +1,128 @@
+---
+import ThemeInit from "../components/ThemeInit.astro";
+import "../styles/theme.css";
+import "../styles/auth.css";
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My profile | ZenCube</title>
+    <ThemeInit />
+  </head>
+  <body>
+    <div class="profile-page">
+      <div class="profile-card">
+        <div class="profile-cover"></div>
+
+        <div class="profile-head">
+          <img id="avatar-img" class="avatar avatar-lg" alt="Profile photo" hidden />
+          <div id="avatar-initial" class="avatar avatar-lg">?</div>
+          <h2 id="name">Loading...</h2>
+          <p class="email" id="email"></p>
+          <span class="verified" id="verified" hidden>✓ Email verified</span>
+        </div>
+
+        <!-- Shown when the user skipped some fields -->
+        <div class="notice" id="incomplete" hidden>
+          <span id="incomplete-text">You skipped some details during sign up.</span>
+          <a href="/edit-profile">Add now →</a>
+        </div>
+
+        <dl class="details">
+          <div class="detail">
+            <div class="detail-icon">🎓</div>
+            <div><dt>College</dt><dd id="college"></dd></div>
+          </div>
+          <div class="detail">
+            <div class="detail-icon">📚</div>
+            <div><dt>Branch</dt><dd id="branch"></dd></div>
+          </div>
+          <div class="detail">
+            <div class="detail-icon">📍</div>
+            <div><dt>Place</dt><dd id="place"></dd></div>
+          </div>
+          <div class="detail">
+            <div class="detail-icon">🔗</div>
+            <div><dt>Referral link</dt><dd id="referral"></dd></div>
+          </div>
+        </dl>
+
+        <div class="actions">
+          <a href="/dashboard" class="btn-ghost">← Dashboard</a>
+          <a href="/edit-profile" class="btn-primary">✎ Edit profile</a>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      import { authClient } from "../lib/auth-client";
+
+      const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+
+      function setDetail(id: string, value: string | null | undefined) {
+        const el = $(`#${id}`);
+        if (value && value.trim()) {
+          el.textContent = value;
+          el.classList.remove("empty");
+        } else {
+          el.textContent = "Not added yet";
+          el.classList.add("empty");
+        }
+      }
+
+      async function init() {
+        const { data } = await authClient.getSession();
+        if (!data) {
+          location.href = "/login?mode=login";
+          return;
+        }
+        const u = data.user;
+
+        $("#name").textContent = u.name;
+        $("#email").textContent = u.email;
+        $("#verified").hidden = !u.emailVerified;
+
+        if (u.image) {
+          const img = $<HTMLImageElement>("#avatar-img");
+          img.src = u.image;
+          img.hidden = false;
+          $("#avatar-initial").hidden = true;
+        } else {
+          $("#avatar-initial").textContent = u.name[0]?.toUpperCase() ?? "?";
+        }
+
+        setDetail("college", u.college);
+        setDetail("branch", u.branch);
+        setDetail("place", u.place);
+
+        // Referral link as a clickable link (only if it is a real http(s) URL)
+        const referralEl = $("#referral");
+        const link = u.referralLink?.trim();
+        if (link && /^https?:\/\//i.test(link)) {
+          referralEl.textContent = "";
+          const a = document.createElement("a");
+          a.href = link;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.textContent = link;
+          referralEl.append(a);
+          referralEl.classList.remove("empty");
+        } else {
+          setDetail("referral", link);
+        }
+
+        // How many fields are still empty?
+        const missing = [u.image, u.college, u.branch, u.place, u.referralLink].filter((v) => !v?.trim()).length;
+        if (missing > 0) {
+          $("#incomplete-text").textContent =
+            `${missing} detail${missing > 1 ? "s" : ""} missing from your profile.`;
+          $("#incomplete").hidden = false;
+        }
+      }
+
+      init();
+    </script>
+  </body>
+</html>

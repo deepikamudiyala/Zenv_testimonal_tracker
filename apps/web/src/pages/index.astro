@@ -1,141 +1,447 @@
 ---
-// Landing page — no auth.css here, it has its own styles below
+import ThemeInit from "../components/ThemeInit.astro";
+import ThemeToggle from "../components/ThemeToggle.astro";
+import "../styles/theme.css";
+// Landing page. Avatars in the product preview come from DiceBear (free illustrated avatars).
+const avatar = (seed: string) =>
+  `https://api.dicebear.com/9.x/notionists/svg?seed=${seed}&backgroundColor=e0e7ff,fce7f3,dcfce7,fef3c7`;
 ---
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ZenCube Pilot Referral & Testimonial Tracker</title>
+    <title>ZenCube | Pilot Referral & Testimonial Tracker</title>
+    <ThemeInit />
   </head>
   <body>
-    <!-- Navbar -->
+    <!-- ================= Navbar ================= -->
     <header class="nav">
-      <div class="logo">Zen<span>Cube</span></div>
+      <a href="/" class="logo"><span class="logo-mark">Z</span>Zen<span>Cube</span></a>
       <nav class="nav-links">
         <a href="#features">Features</a>
         <a href="#how">How it works</a>
+        <a href="#reports">Reports</a>
       </nav>
       <div class="nav-actions">
-        <span id="welcome" hidden></span>
+        <ThemeToggle />
+        <a id="profile-chip" href="/profile" class="profile-chip" hidden title="My profile">
+          <img id="nav-avatar" alt="" hidden />
+          <span id="nav-initial" class="nav-initial"></span>
+          <span id="nav-name"></span>
+        </a>
+        <a id="dashboard-btn" href="/dashboard" class="btn" hidden>Dashboard</a>
         <a id="login-btn" href="/login" class="btn">Login</a>
-        <button id="logout-btn" class="btn btn-outline" hidden>Log out</button>
       </div>
     </header>
 
-    <!-- Hero -->
+    <!-- ================= Hero ================= -->
     <section class="hero">
-      <h1>Turn happy pilot users into <span>referrals & testimonials</span></h1>
-      <p>Track every pilot customer, collect testimonials and see who referred whom, all in one place.</p>
-      <div class="hero-actions">
-        <a href="/login" class="btn btn-lg">Get started free</a>
-        <a href="#features" class="btn btn-lg btn-outline">Learn more</a>
+      <div class="blob blob-1"></div>
+      <div class="blob blob-2"></div>
+
+      <div class="hero-copy">
+        <span class="eyebrow">🚀 Built for pilot programs</span>
+        <h1>Turn happy pilot users into <span class="grad">referrals & testimonials</span></h1>
+        <p>One timeline for every LinkedIn post, testimonial and referral from your pilot users, with reports that show what's working.</p>
+        <div class="hero-actions">
+          <a href="/login" class="btn btn-lg">Get started free →</a>
+          <a href="#how" class="btn btn-lg btn-outline">See how it works</a>
+        </div>
+        <div class="hero-proof">
+          <div class="avatars">
+            <img src={avatar("Aarav")} alt="" />
+            <img src={avatar("Meera")} alt="" />
+            <img src={avatar("Kiran")} alt="" />
+            <img src={avatar("Zoya")} alt="" />
+          </div>
+          <span>Sign up in under a minute with email OTP</span>
+        </div>
+      </div>
+
+      <!-- Product preview -->
+      <div class="mockup">
+        <div class="mock-window">
+          <div class="mock-bar"><i></i><i></i><i></i><span>zencube · dashboard</span></div>
+          <div class="mock-body">
+            <div class="mock-stats">
+              <div><b>24</b><small>Referrals</small></div>
+              <div><b>18</b><small>Testimonials</small></div>
+              <div><b>32</b><small>LinkedIn posts</small></div>
+            </div>
+            <div class="mock-item">
+              <img src={avatar("Ananya")} alt="" />
+              <div class="mock-text"><b>Ananya</b> left a testimonial<p>"Onboarding took one afternoon…"</p></div>
+              <span class="pill green">Approved</span>
+            </div>
+            <div class="mock-item">
+              <div class="mock-icon in">in</div>
+              <div class="mock-text"><b>LinkedIn post</b> published<p>"Proud to be part of the pilot…"</p></div>
+              <span class="pill blue">Live</span>
+            </div>
+            <div class="mock-item">
+              <img src={avatar("Rahul")} alt="" />
+              <div class="mock-text"><b>Rahul</b> referred a friend<p>Joined via pilot referral link</p></div>
+              <span class="pill purple">Converted</span>
+            </div>
+          </div>
+        </div>
+        <div class="float-card fc-1"><span class="fc-icon">📈</span><div><b>+38%</b><small>referrals this month</small></div></div>
+        <div class="float-card fc-2">
+          <div class="avatars sm">
+            <img src={avatar("Isha")} alt="" />
+            <img src={avatar("Dev")} alt="" />
+            <img src={avatar("Nila")} alt="" />
+          </div>
+          <div><b>3 new</b><small>testimonials today</small></div>
+        </div>
       </div>
     </section>
 
-    <!-- Features -->
+    <!-- ================= Features (bento grid) ================= -->
     <section id="features" class="section">
-      <h2>Features</h2>
-      <div class="grid">
-        <div class="feature">
-          <div class="icon">🤝</div>
-          <h3>Referral tracking</h3>
-          <p>Know exactly which pilot user brought in each new lead.</p>
+      <span class="eyebrow center">Features</span>
+      <h2>Everything your pilot program needs</h2>
+      <p class="section-sub">Stop chasing screenshots and spreadsheets. Keep every win in one place.</p>
+
+      <div class="bn-grid">
+        <!-- Big tile: referrals -->
+        <div class="bn bn-2 bn-r2 bn-violet">
+          <span class="bn-kicker">🤝 Referral tracking</span>
+          <h3>See exactly who brought in every new user</h3>
+          <p>Every referral link is tracked from "shared" to "converted", with a leaderboard of your top referrers.</p>
+          <div class="bn-visual bn-leader">
+            <div><b>1</b><img src={avatar("Rahul")} alt="" /><span>Rahul</span><em>4</em></div>
+            <div><b>2</b><img src={avatar("Ananya")} alt="" /><span>Ananya</span><em>3</em></div>
+            <div><b>3</b><img src={avatar("Karthik")} alt="" /><span>Karthik</span><em>2</em></div>
+          </div>
         </div>
-        <div class="feature">
-          <div class="icon">💬</div>
-          <h3>Testimonials</h3>
-          <p>Collect, review and approve testimonials from your pilot users.</p>
+
+        <!-- Testimonials -->
+        <div class="bn bn-2 bn-pink">
+          <span class="bn-kicker">💬 Testimonials</span>
+          <h3>Collect and approve testimonials</h3>
+          <div class="bn-quote">
+            <img src={avatar("Priya")} alt="" />
+            <p>“Everything in one place is exactly what our pilot needed.”</p>
+            <span class="bn-pill">Approved</span>
+          </div>
         </div>
-        <div class="feature">
-          <div class="icon">📊</div>
-          <h3>Dashboard</h3>
-          <p>See pilot progress, referral counts and testimonial status at a glance.</p>
+
+        <!-- LinkedIn -->
+        <div class="bn bn-blue">
+          <span class="bn-icon bn-in">in</span>
+          <h3>LinkedIn posts</h3>
+          <p>Save every post with its reach and reactions.</p>
+        </div>
+
+        <!-- OTP -->
+        <div class="bn">
+          <span class="bn-icon">🔐</span>
+          <h3>Email OTP login</h3>
+          <p>Secure sign up with a 6-digit code.</p>
+          <div class="bn-otp"><i>4</i><i>8</i><i>2</i><i>9</i><i>1</i><i>3</i></div>
+        </div>
+
+        <!-- Reports -->
+        <div class="bn bn-2 bn-green">
+          <span class="bn-kicker">📈 Reports</span>
+          <h3>Monthly charts and conversion rates</h3>
+          <div class="bn-bars">
+            <span style="--h:30%"></span><span style="--h:45%"></span><span style="--h:40%"></span>
+            <span style="--h:62%"></span><span style="--h:78%"></span><span style="--h:95%"></span>
+          </div>
+        </div>
+
+        <!-- Profile -->
+        <div class="bn bn-2">
+          <span class="bn-kicker">👤 Profiles</span>
+          <h3>Photo, college, branch and place</h3>
+          <p>Fill it in after sign up, or skip and add it later from your profile.</p>
         </div>
       </div>
     </section>
 
-    <!-- How it works -->
+    <!-- ================= How it works ================= -->
     <section id="how" class="section alt">
-      <h2>How it works</h2>
-      <div class="grid">
-        <div class="step"><b>1</b><p>Sign up with your email and verify it with an OTP.</p></div>
-        <div class="step"><b>2</b><p>Add your pilot users and share referral links.</p></div>
-        <div class="step"><b>3</b><p>Collect testimonials and track referrals automatically.</p></div>
+      <span class="eyebrow center">How it works</span>
+      <h2>Up and running in 3 steps</h2>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <h3>Sign up & verify</h3>
+          <p>Create an account and confirm your email with a 6-digit OTP.</p>
+        </div>
+        <div class="step-line"></div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <h3>Set up your profile</h3>
+          <p>Add your photo, college, branch, place and referral link, or skip and do it later.</p>
+        </div>
+        <div class="step-line"></div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <h3>Track everything</h3>
+          <p>Log posts, testimonials and referrals, then watch your timeline and reports grow.</p>
+        </div>
       </div>
+    </section>
+
+    <!-- ================= Reports preview ================= -->
+    <section id="reports" class="section">
+      <div class="split">
+        <div>
+          <span class="eyebrow">Reports</span>
+          <h2 class="left">See what's working at a glance</h2>
+          <p class="section-sub left">Activity by month, testimonial approval rate and referral conversions, updated automatically as you add to your timeline.</p>
+          <ul class="checks">
+            <li>Monthly activity chart</li>
+            <li>Referral conversion rate</li>
+            <li>Testimonial approval status</li>
+          </ul>
+        </div>
+        <div class="chart-card">
+          <div class="chart-head"><b>Monthly activity</b><span>Last 6 months</span></div>
+          <div class="chart">
+            <div class="bar" style="--h:35%"><span>Jul</span></div>
+            <div class="bar" style="--h:50%"><span>Aug</span></div>
+            <div class="bar" style="--h:42%"><span>Sep</span></div>
+            <div class="bar" style="--h:68%"><span>Oct</span></div>
+            <div class="bar" style="--h:80%"><span>Nov</span></div>
+            <div class="bar active" style="--h:95%"><span>Dec</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= CTA ================= -->
+    <section class="cta">
+      <h2>Ready to grow your pilot program?</h2>
+      <p>Create your free account and start your timeline today.</p>
+      <a href="/login" class="btn btn-lg btn-white">Create free account →</a>
     </section>
 
     <footer class="footer">© 2026 ZenCube · Pilot Referral & Testimonial Tracker</footer>
 
     <script>
-      import { authClient } from "../auth-client";
-
-      const welcome = document.querySelector<HTMLSpanElement>("#welcome")!;
-      const loginBtn = document.querySelector<HTMLAnchorElement>("#login-btn")!;
-      const logoutBtn = document.querySelector<HTMLButtonElement>("#logout-btn")!;
+      import { authClient } from "../lib/auth-client";
 
       async function init() {
         const { data } = await authClient.getSession();
-        if (data) {
-          welcome.textContent = `Hi, ${data.user.name} 👋`;
-          welcome.hidden = false;
-          loginBtn.hidden = true;
-          logoutBtn.hidden = false;
-        }
-      }
+        if (!data) return;
+        const u = data.user;
 
-      logoutBtn.addEventListener("click", async () => {
-        await authClient.signOut();
-        location.reload();
-      });
+        const chip = document.querySelector<HTMLAnchorElement>("#profile-chip")!;
+        const navAvatar = document.querySelector<HTMLImageElement>("#nav-avatar")!;
+        const navInitial = document.querySelector<HTMLSpanElement>("#nav-initial")!;
+        document.querySelector("#nav-name")!.textContent = u.name.split(" ")[0];
+
+        if (u.image) {
+          navAvatar.src = u.image;
+          navAvatar.hidden = false;
+          navInitial.hidden = true;
+        } else {
+          navInitial.textContent = u.name[0]?.toUpperCase() ?? "?";
+        }
+        chip.hidden = false;
+        document.querySelector<HTMLAnchorElement>("#dashboard-btn")!.hidden = false;
+        document.querySelector<HTMLAnchorElement>("#login-btn")!.hidden = true;
+      }
 
       init();
     </script>
 
     <style is:global>
-      * { box-sizing: border-box; margin: 0; font-family: system-ui, sans-serif; }
-      body { color: #1f2937; background: #fff; }
+      * { box-sizing: border-box; margin: 0; font-family: system-ui, -apple-system, sans-serif; }
+      html { scroll-behavior: smooth; }
+      body { color: #0f172a; background: #fff; overflow-x: hidden; }
       a { text-decoration: none; color: inherit; }
       [hidden] { display: none !important; }
 
-      .nav { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between;
-             padding: 1rem 2rem; background: #fff; border-bottom: 1px solid #eee; z-index: 10; }
-      .logo { font-size: 1.4rem; font-weight: 800; }
-      .logo span { color: #4f46e5; }
-      .nav-links { display: flex; gap: 1.5rem; }
+      /* Navbar */
+      .nav { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between;
+        padding: .9rem 2.5rem; background: rgba(255,255,255,.85); backdrop-filter: blur(10px); border-bottom: 1px solid #f1f5f9; }
+      .logo { display: flex; align-items: center; gap: .5rem; font-size: 1.35rem; font-weight: 800; }
+      .logo span:last-child { color: #4f46e5; }
+      .logo-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: #fff; font-size: 1rem;
+        background: linear-gradient(135deg, #4f46e5, #a855f7); }
+      .nav-links { display: flex; gap: 2rem; color: #475569; font-weight: 500; }
       .nav-links a:hover { color: #4f46e5; }
       .nav-actions { display: flex; align-items: center; gap: .75rem; }
+      .profile-chip { display: flex; align-items: center; gap: .5rem; padding: .25rem .8rem .25rem .25rem;
+        border: 1.5px solid #e5e7eb; border-radius: 999px; font-weight: 600; font-size: .9rem; }
+      .profile-chip:hover { border-color: #4f46e5; }
+      .profile-chip img, .nav-initial { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; }
+      .nav-initial { display: grid; place-items: center; background: #e0e7ff; color: #4f46e5; font-weight: 700; }
 
-      .btn { display: inline-block; padding: .6rem 1.2rem; border-radius: 8px; border: 2px solid #4f46e5;
-             background: #4f46e5; color: #fff; font-weight: 600; cursor: pointer; font-size: .95rem; }
-      .btn:hover { background: #4338ca; }
+      /* Buttons */
+      .btn { display: inline-block; padding: .6rem 1.2rem; border-radius: 10px; border: 2px solid #4f46e5;
+        background: #4f46e5; color: #fff; font-weight: 600; cursor: pointer; font-size: .95rem; transition: all .15s; }
+      .btn:hover { background: #4338ca; transform: translateY(-1px); box-shadow: 0 6px 16px rgba(79,70,229,.25); }
       .btn-outline { background: #fff; color: #4f46e5; }
-      .btn-outline:hover { background: #eef2ff; }
-      .btn-lg { padding: .85rem 1.6rem; font-size: 1rem; }
+      .btn-outline:hover { background: #eef2ff; box-shadow: none; }
+      .btn-lg { padding: .9rem 1.6rem; font-size: 1rem; }
+      .btn-white { background: #fff; color: #4f46e5; border-color: #fff; }
+      .btn-white:hover { background: #eef2ff; }
 
-      .hero { text-align: center; padding: 6rem 1.5rem 5rem;
-              background: linear-gradient(180deg, #eef2ff 0%, #fff 100%); }
-      .hero h1 { font-size: clamp(2rem, 5vw, 3.2rem); max-width: 800px; margin: 0 auto 1rem; line-height: 1.2; }
-      .hero h1 span { color: #4f46e5; }
-      .hero p { font-size: 1.15rem; color: #6b7280; max-width: 600px; margin: 0 auto 2rem; }
-      .hero-actions { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+      .eyebrow { display: inline-block; padding: .35rem .85rem; border-radius: 999px; background: #eef2ff; color: #4f46e5;
+        font-weight: 600; font-size: .85rem; margin-bottom: 1rem; }
+      .eyebrow.center { display: table; margin: 0 auto 1rem; }
+      .grad { background: linear-gradient(90deg, #4f46e5, #a855f7, #ec4899); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
-      .section { padding: 4rem 2rem; text-align: center; }
-      .section.alt { background: #f9fafb; }
-      .section h2 { font-size: 2rem; margin-bottom: 2rem; }
-      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-              gap: 1.5rem; max-width: 1000px; margin: 0 auto; }
-      .feature, .step { background: #fff; padding: 1.75rem; border-radius: 12px;
-                        box-shadow: 0 2px 12px rgba(0,0,0,.06); }
-      .feature .icon { font-size: 2rem; margin-bottom: .5rem; }
+      /* Hero */
+      .hero { position: relative; display: grid; grid-template-columns: 1.05fr 1fr; gap: 3rem; align-items: center;
+        max-width: 1200px; margin: 0 auto; padding: 5rem 2.5rem 6rem; }
+      .blob { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .45; z-index: -1; }
+      .blob-1 { width: 380px; height: 380px; background: #c7d2fe; top: 20px; left: -120px; }
+      .blob-2 { width: 420px; height: 420px; background: #fbcfe8; bottom: -60px; right: -100px; }
+      .hero h1 { font-size: clamp(2.2rem, 4.5vw, 3.5rem); line-height: 1.12; margin-bottom: 1.25rem; letter-spacing: -.02em; }
+      .hero p { font-size: 1.15rem; color: #475569; line-height: 1.6; margin-bottom: 2rem; max-width: 540px; }
+      .hero-actions { display: flex; gap: 1rem; flex-wrap: wrap; }
+      .hero-proof { display: flex; align-items: center; gap: .9rem; margin-top: 2rem; color: #64748b; font-size: .9rem; }
+      .avatars { display: flex; }
+      .avatars img { width: 38px; height: 38px; border-radius: 50%; border: 3px solid #fff; margin-left: -10px; background: #eef2ff; }
+      .avatars img:first-child { margin-left: 0; }
+      .avatars.sm img { width: 30px; height: 30px; border-width: 2px; }
+
+      /* Product mockup */
+      .mockup { position: relative; }
+      .mock-window { background: #fff; border-radius: 16px; box-shadow: 0 30px 70px rgba(15,23,42,.18); overflow: hidden;
+        border: 1px solid #eef2f7; transform: perspective(1200px) rotateY(-6deg) rotateX(2deg); }
+      .mock-bar { display: flex; align-items: center; gap: 6px; padding: .7rem 1rem; background: #f8fafc; border-bottom: 1px solid #eef2f7; }
+      .mock-bar i { width: 10px; height: 10px; border-radius: 50%; background: #f87171; }
+      .mock-bar i:nth-child(2) { background: #fbbf24; }
+      .mock-bar i:nth-child(3) { background: #34d399; }
+      .mock-bar span { margin-left: .75rem; font-size: .75rem; color: #94a3b8; }
+      .mock-body { padding: 1.25rem; display: grid; gap: .8rem; }
+      .mock-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; margin-bottom: .3rem; }
+      .mock-stats div { padding: .8rem; border-radius: 12px; background: linear-gradient(135deg, #eef2ff, #f5f3ff); }
+      .mock-stats b { display: block; font-size: 1.4rem; color: #4f46e5; }
+      .mock-stats small { color: #64748b; font-size: .72rem; }
+      .mock-item { display: flex; align-items: center; gap: .8rem; padding: .75rem; border: 1px solid #f1f5f9; border-radius: 12px; }
+      .mock-item img, .mock-icon { width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0; background: #eef2ff; }
+      .mock-icon { display: grid; place-items: center; font-weight: 800; color: #fff; }
+      .mock-icon.in { background: #0a66c2; border-radius: 10px; }
+      .mock-text { flex: 1; font-size: .85rem; min-width: 0; }
+      .mock-text p { color: #94a3b8; font-size: .78rem; margin-top: .15rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .pill { padding: .2rem .6rem; border-radius: 999px; font-size: .7rem; font-weight: 700; white-space: nowrap; }
+      .pill.green { background: #dcfce7; color: #15803d; }
+      .pill.blue { background: #dbeafe; color: #1d4ed8; }
+      .pill.purple { background: #f3e8ff; color: #7e22ce; }
+      .float-card { position: absolute; display: flex; align-items: center; gap: .7rem; padding: .8rem 1rem; background: #fff;
+        border-radius: 14px; box-shadow: 0 15px 40px rgba(15,23,42,.15); font-size: .85rem; animation: float 4s ease-in-out infinite; }
+      .float-card b { display: block; }
+      .float-card small { color: #64748b; }
+      .fc-icon { font-size: 1.5rem; }
+      .fc-1 { top: -22px; right: -18px; }
+      .fc-2 { bottom: -26px; left: -30px; animation-delay: 1.5s; }
+      @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+
+      /* Sections */
+      .section { padding: 5.5rem 2.5rem; text-align: center; }
+      .section.alt { background: #f8fafc; }
+      .section h2 { font-size: clamp(1.8rem, 3.5vw, 2.5rem); margin-bottom: .75rem; letter-spacing: -.01em; }
+      .section-sub { color: #64748b; font-size: 1.1rem; max-width: 600px; margin: 0 auto 3rem; line-height: 1.6; }
+      .left { text-align: left; margin-left: 0; }
+
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1.5rem; max-width: 1150px; margin: 0 auto; }
+      .feature { text-align: left; padding: 1.75rem; border-radius: 16px; background: #fff; border: 1px solid #f1f5f9;
+        transition: transform .2s, box-shadow .2s; }
+      .feature:hover { transform: translateY(-4px); box-shadow: 0 16px 40px rgba(15,23,42,.08); }
+      .f-icon { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; margin-bottom: 1.1rem; }
+      .f-icon svg { width: 26px; height: 26px; }
       .feature h3 { margin-bottom: .5rem; }
-      .feature p, .step p { color: #6b7280; }
-      .step b { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
-                background: #4f46e5; color: #fff; margin-bottom: .75rem; }
+      .feature p { color: #64748b; line-height: 1.55; font-size: .95rem; }
 
-      .footer { text-align: center; padding: 2rem; color: #9ca3af; border-top: 1px solid #eee; }
+      .steps { display: flex; align-items: flex-start; justify-content: center; max-width: 1000px; margin: 3rem auto 0; }
+      .step { flex: 1; padding: 0 1rem; }
+      .step-num { width: 56px; height: 56px; border-radius: 50%; margin: 0 auto 1rem; display: grid; place-items: center;
+        font-size: 1.3rem; font-weight: 800; color: #fff; background: linear-gradient(135deg, #4f46e5, #a855f7);
+        box-shadow: 0 10px 25px rgba(79,70,229,.3); }
+      .step h3 { margin-bottom: .5rem; }
+      .step p { color: #64748b; line-height: 1.55; }
+      .step-line { flex: 0 0 60px; height: 2px; margin-top: 28px; background: repeating-linear-gradient(90deg, #c7d2fe 0 8px, transparent 8px 14px); }
 
-      @media (max-width: 640px) { .nav-links { display: none; } }
+      .split { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; max-width: 1100px; margin: 0 auto; text-align: left; }
+      .checks { list-style: none; padding: 0; display: grid; gap: .75rem; }
+      .checks li::before { content: "✓"; display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: .6rem;
+        border-radius: 50%; background: #dcfce7; color: #16a34a; font-weight: 800; font-size: .8rem; }
+      .chart-card { padding: 1.75rem; border-radius: 18px; background: #fff; box-shadow: 0 20px 50px rgba(15,23,42,.1); border: 1px solid #f1f5f9; }
+      .chart-head { display: flex; justify-content: space-between; margin-bottom: 1.5rem; }
+      .chart-head span { color: #94a3b8; font-size: .85rem; }
+      .chart { display: flex; align-items: flex-end; gap: 1rem; height: 200px; padding-bottom: 1.5rem; }
+      .bar { position: relative; flex: 1; height: var(--h); border-radius: 8px 8px 4px 4px; background: #e0e7ff; }
+      .bar.active { background: linear-gradient(180deg, #a855f7, #4f46e5); }
+      .bar span { position: absolute; bottom: -1.5rem; left: 50%; transform: translateX(-50%); font-size: .8rem; color: #94a3b8; }
+
+      .cta { margin: 0 2.5rem 4rem; padding: 4rem 2rem; border-radius: 24px; text-align: center; color: #fff;
+        background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #db2777 100%); }
+      .cta h2 { font-size: clamp(1.7rem, 3.5vw, 2.4rem); margin-bottom: .75rem; }
+      .cta p { opacity: .9; margin-bottom: 2rem; font-size: 1.1rem; }
+
+      .footer { text-align: center; padding: 2rem; color: #94a3b8; border-top: 1px solid #f1f5f9; }
+
+
+      /* Bento features */
+      .bn-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(190px, auto);
+        gap: 1.1rem; max-width: 1150px; margin: 0 auto; text-align: left; }
+      .bn { position: relative; overflow: hidden; display: flex; flex-direction: column; padding: 1.6rem; border-radius: 24px;
+        background: #fff; border: 1px solid #eef0f5; transition: transform .2s, box-shadow .2s; }
+      .bn:hover { transform: translateY(-4px); box-shadow: 0 18px 44px rgba(15,23,42,.08); }
+      .bn-2 { grid-column: span 2; }
+      .bn-r2 { grid-row: span 2; }
+      .bn h3 { font-size: 1.15rem; margin-bottom: .45rem; line-height: 1.3; }
+      .bn-r2 h3 { font-size: 1.6rem; }
+      .bn p { color: #64748b; line-height: 1.55; font-size: .95rem; }
+      .bn-kicker { font-size: .85rem; font-weight: 700; color: #4f46e5; margin-bottom: .7rem; }
+      .bn-icon { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: #eef2ff;
+        font-size: 1.3rem; margin-bottom: 1rem; }
+      .bn-in { background: #0a66c2; color: #fff; font-weight: 800; font-size: 1.05rem; }
+      .bn-violet { background: linear-gradient(160deg, #eef2ff 0%, #fff 70%); }
+      .bn-pink { background: linear-gradient(160deg, #fdf2f8 0%, #fff 70%); }
+      .bn-blue { background: linear-gradient(160deg, #eff6ff 0%, #fff 70%); }
+      .bn-green { background: linear-gradient(160deg, #f0fdf4 0%, #fff 70%); }
+      .bn-visual { margin-top: auto; padding-top: 1.5rem; }
+      .bn-leader { display: grid; gap: .6rem; }
+      .bn-leader div { display: flex; align-items: center; gap: .75rem; padding: .7rem .9rem; border-radius: 14px; background: #fff;
+        box-shadow: 0 4px 14px rgba(15,23,42,.06); }
+      .bn-leader b { width: 22px; color: #94a3b8; }
+      .bn-leader img { width: 34px; height: 34px; border-radius: 50%; background: #eef2ff; }
+      .bn-leader span { flex: 1; font-weight: 600; }
+      .bn-leader em { font-style: normal; font-weight: 800; color: #4f46e5; }
+      .bn-quote { margin-top: auto; display: flex; align-items: center; gap: .8rem; padding: .9rem 1rem; border-radius: 14px;
+        background: #fff; box-shadow: 0 4px 14px rgba(15,23,42,.06); }
+      .bn-quote img { width: 40px; height: 40px; border-radius: 50%; background: #fce7f3; flex-shrink: 0; }
+      .bn-quote p { flex: 1; font-size: .9rem; color: #334155; font-style: italic; }
+      .bn-pill { padding: .2rem .6rem; border-radius: 999px; background: #dcfce7; color: #15803d; font-size: .72rem; font-weight: 700; }
+      .bn-otp { display: flex; gap: .35rem; margin-top: auto; padding-top: 1rem; }
+      .bn-otp i { flex: 1; display: grid; place-items: center; height: 36px; border-radius: 8px; border: 1.5px solid #e2e8f0;
+        font-style: normal; font-weight: 800; color: #4f46e5; }
+      .bn-bars { display: flex; align-items: flex-end; gap: .6rem; height: 90px; margin-top: auto; padding-top: 1rem; }
+      .bn-bars span { flex: 1; height: var(--h); border-radius: 8px 8px 3px 3px; background: linear-gradient(180deg, #34d399, #10b981); }
+      @media (max-width: 900px) {
+        .bn-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      @media (max-width: 560px) {
+        .bn-grid { grid-template-columns: 1fr; }
+        .bn-2 { grid-column: span 1; }
+        .bn-r2 { grid-row: span 1; }
+      }
+
+      /* Mobile */
+      @media (max-width: 900px) {
+        .nav { padding: .9rem 1.25rem; }
+        .nav-links { display: none; }
+        .hero { grid-template-columns: 1fr; padding: 3rem 1.25rem 5rem; }
+        .mock-window { transform: none; }
+        .fc-1 { right: -6px; }
+        .fc-2 { left: -6px; }
+        .steps { flex-direction: column; gap: 2rem; }
+        .step-line { display: none; }
+        .split { grid-template-columns: 1fr; gap: 2.5rem; }
+        .section { padding: 4rem 1.25rem; }
+        .cta { margin: 0 1.25rem 3rem; }
+      }
     </style>
   </body>
 </html>

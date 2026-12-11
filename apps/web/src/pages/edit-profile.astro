@@ -1,0 +1,214 @@
+---
+import ThemeInit from "../components/ThemeInit.astro";
+import "../styles/theme.css";
+import "../styles/auth.css";
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Edit profile | ZenCube</title>
+    <ThemeInit />
+  </head>
+  <body>
+    <div class="profile-page">
+      <div class="profile-card">
+        <h2 id="title">Complete your profile</h2>
+        <p class="sub" id="subtitle">All fields are optional. You can skip this now and add them later from your profile.</p>
+
+        <form id="profile-form">
+          <!-- Photo -->
+          <div class="avatar-picker">
+            <img id="avatar-img" class="avatar" alt="Profile photo" hidden />
+            <div id="avatar-initial" class="avatar">?</div>
+            <div>
+              <div class="avatar-actions">
+                <label for="image-input" class="btn-secondary">Upload photo</label>
+                <button id="remove-image" class="link" type="button" hidden>Remove</button>
+              </div>
+              <input id="image-input" type="file" accept="image/*" hidden />
+              <p class="hint">JPG or PNG · cropped to a square automatically</p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="college">College name <span class="optional">(optional)</span></label>
+            <input id="college" type="text" placeholder="e.g. Vishnu Institute of Technology" />
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="branch">Branch <span class="optional">(optional)</span></label>
+              <input id="branch" type="text" list="branches" placeholder="e.g. IT" />
+              <datalist id="branches">
+                <option value="CSE"></option>
+                <option value="IT"></option>
+                <option value="ECE"></option>
+                <option value="EEE"></option>
+                <option value="MECH"></option>
+                <option value="CIVIL"></option>
+                <option value="AI & DS"></option>
+                <option value="AI & ML"></option>
+              </datalist>
+            </div>
+
+            <div class="field">
+              <label for="place">Place <span class="optional">(optional)</span></label>
+              <input id="place" type="text" placeholder="e.g. Bhimavaram" autocomplete="address-level2" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="referral">Referral link <span class="optional">(optional)</span></label>
+            <input id="referral" type="url" placeholder="https://..." />
+          </div>
+
+          <div class="actions">
+            <button id="skip-btn" class="btn-ghost" type="button">Skip for now</button>
+            <button id="save-btn" class="btn-primary" type="submit">Save & continue</button>
+          </div>
+        </form>
+
+        <p id="message"></p>
+      </div>
+    </div>
+
+    <script>
+      import { authClient } from "../lib/auth-client";
+
+      const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+
+      const title = $("#title");
+      const subtitle = $("#subtitle");
+      const form = $<HTMLFormElement>("#profile-form");
+      const avatarImg = $<HTMLImageElement>("#avatar-img");
+      const avatarInitial = $("#avatar-initial");
+      const imageInput = $<HTMLInputElement>("#image-input");
+      const removeBtn = $<HTMLButtonElement>("#remove-image");
+      const collegeInput = $<HTMLInputElement>("#college");
+      const branchInput = $<HTMLInputElement>("#branch");
+      const placeInput = $<HTMLInputElement>("#place");
+      const referralInput = $<HTMLInputElement>("#referral");
+      const skipBtn = $<HTMLButtonElement>("#skip-btn");
+      const saveBtn = $<HTMLButtonElement>("#save-btn");
+      const message = $("#message");
+
+      // ?welcome=1 → shown right after sign up; otherwise it's "Edit profile"
+      const isWelcome = new URLSearchParams(location.search).has("welcome");
+      const nextPage = isWelcome ? "/dashboard" : "/profile";
+      let imageData: string | null = null;
+      let userName = "";
+
+      function show(text: string, isError = false) {
+        message.textContent = text;
+        message.className = isError ? "error" : "success";
+      }
+
+      function renderAvatar() {
+        if (imageData) {
+          avatarImg.src = imageData;
+          avatarImg.hidden = false;
+          avatarInitial.hidden = true;
+          removeBtn.hidden = false;
+        } else {
+          avatarImg.hidden = true;
+          avatarInitial.hidden = false;
+          avatarInitial.textContent = userName ? userName[0].toUpperCase() : "?";
+          removeBtn.hidden = true;
+        }
+      }
+
+      // Crop to a square and shrink to 256x256 so it's small enough to store
+      function resizeImage(file: File, size = 256): Promise<string> {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => {
+            const s = Math.min(img.width, img.height);
+            const canvas = document.createElement("canvas");
+            canvas.width = canvas.height = size;
+            canvas.getContext("2d")!.drawImage(
+              img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size,
+            );
+            URL.revokeObjectURL(img.src);
+            resolve(canvas.toDataURL("image/jpeg", 0.85));
+          };
+          img.onerror = () => reject(new Error("Could not read that image"));
+          img.src = URL.createObjectURL(file);
+        });
+      }
+
+      async function init() {
+        const { data } = await authClient.getSession();
+        if (!data) {
+          location.href = "/login?mode=login";
+          return;
+        }
+        const u = data.user;
+        userName = u.name;
+        imageData = u.image ?? null;
+        collegeInput.value = u.college ?? "";
+        branchInput.value = u.branch ?? "";
+        placeInput.value = u.place ?? "";
+        referralInput.value = u.referralLink ?? "";
+        renderAvatar();
+
+        if (!isWelcome) {
+          title.textContent = "Edit profile";
+          subtitle.textContent = "Update your details any time.";
+          skipBtn.textContent = "Cancel";
+          saveBtn.textContent = "Save changes";
+          document.title = "Edit profile | ZenCube";
+        } else {
+          document.title = "Complete your profile | ZenCube";
+        }
+      }
+
+      imageInput.addEventListener("change", async () => {
+        const file = imageInput.files?.[0];
+        if (!file) return;
+        if (!file.type.startsWith("image/")) return show("Please choose an image file.", true);
+        try {
+          imageData = await resizeImage(file);
+          renderAvatar();
+          show("");
+        } catch (err) {
+          show((err as Error).message, true);
+        }
+      });
+
+      removeBtn.addEventListener("click", () => {
+        imageData = null;
+        imageInput.value = "";
+        renderAvatar();
+      });
+
+      skipBtn.addEventListener("click", () => (location.href = nextPage));
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        saveBtn.disabled = true;
+        show("Saving...");
+        try {
+          const { error } = await authClient.updateUser({
+            image: imageData,
+            college: collegeInput.value.trim(),
+            branch: branchInput.value.trim(),
+            place: placeInput.value.trim(),
+            referralLink: referralInput.value.trim(),
+          });
+          if (error) return show(error.message ?? "Could not save", true);
+          show("Saved! ✓");
+          setTimeout(() => (location.href = nextPage), 600);
+        } catch (err) {
+          console.error(err);
+          show("Cannot reach the server. Is the API running?", true);
+        } finally {
+          saveBtn.disabled = false;
+        }
+      });
+
+      init();
+    </script>
+  </body>
+</html>
